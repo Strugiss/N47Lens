@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Ecosyste.ms and Internet Archive.
 - Text report and self-contained HTML report.
 - 310 offline tests; CI on Python 3.11–3.14.
+- Zenodo archive: [10.5281/zenodo.24845728](https://doi.org/10.5281/zenodo.24845728)
+  (concept DOI [10.5281/zenodo.24845727](https://doi.org/10.5281/zenodo.24845727)).
 
 ### Changed
 

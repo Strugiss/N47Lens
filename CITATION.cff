@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use N47Lens in your research, please cite it as below."
+title: "N47Lens: monitor the online presence of research outputs"
+abstract: >-
+  N47Lens monitors the online presence of research outputs across GitHub,
+  Zenodo, PyPI and OpenAlex. It collects repositories, releases and downloads,
+  issues/PRs, CI runs, traffic and notifications from GitHub; views and
+  downloads from Zenodo; version and downloads from PyPI; author and citations
+  from OpenAlex; optional mentions from Hacker News, Ecosyste.ms and the
+  Internet Archive. It produces a read-only text report and a self-contained
+  HTML report, never writes to remote services and never prints tokens.
+authors:
+  - family-names: Tulli
+    given-names: Alessandro
+    orcid: "https://orcid.org/0009-0008-9201-6080"
+version: 0.1.0
+doi: 10.5281/zenodo.24845728
+date-released: "2026-12-04"
+license: MIT
+repository-code: "https://github.com/Strugiss/N47Lens"
+url: "https://strugiss.github.io/N47Lens/"
+keywords:
+  - research monitoring
+  - open science
+  - provenance
+  - GitHub
+  - Zenodo
+  - PyPI
+  - OpenAlex

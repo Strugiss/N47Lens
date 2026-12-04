@@ -1,5 +1,12 @@
 # N47Lens
 
+[![CI](https://github.com/Strugiss/N47Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/Strugiss/N47Lens/actions/workflows/ci.yml)
+[![Docs](https://github.com/Strugiss/N47Lens/actions/workflows/docs.yml/badge.svg)](https://strugiss.github.io/N47Lens/)
+[![PyPI](https://img.shields.io/pypi/v/n47lens)](https://pypi.org/project/n47lens/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24845728.svg)](https://doi.org/10.5281/zenodo.24845728)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+
 N47Lens monitora la **presenza online dei risultati di ricerca** su GitHub, Zenodo, PyPI e OpenAlex e produce un report in sola lettura, in testo e HTML. Non modifica le risorse remote e non stampa mai i token.
 
 ## Cosa legge
@@ -91,3 +98,12 @@ La suite usa client finti e zero rete.
 ## Licenza
 
 MIT — vedi [LICENSE](LICENSE).
+
+## Citazione
+
+Se usi N47Lens nella ricerca, cita l'archivio Zenodo:
+
+- DOI di versione: [10.5281/zenodo.24845728](https://doi.org/10.5281/zenodo.24845728)
+- Concept DOI (tutte le versioni): [10.5281/zenodo.24845727](https://doi.org/10.5281/zenodo.24845727)
+
+La citazione machine-readable è in [CITATION.cff](CITATION.cff).
