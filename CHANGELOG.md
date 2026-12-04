@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 310 offline tests; CI on Python 3.11–3.14.
 - Zenodo archive: [10.5281/zenodo.24845728](https://doi.org/10.5281/zenodo.24845728)
   (concept DOI [10.5281/zenodo.24845727](https://doi.org/10.5281/zenodo.24845727)).
+- Software Heritage: `swh:1:snp:88494981f12250ce51b6e3b0293d626dd279c888`.
 
 ### Changed
 

@@ -107,3 +107,7 @@ Se usi N47Lens nella ricerca, cita l'archivio Zenodo:
 - Concept DOI (tutte le versioni): [10.5281/zenodo.24845727](https://doi.org/10.5281/zenodo.24845727)
 
 La citazione machine-readable è in [CITATION.cff](CITATION.cff).
+
+## Archivio
+
+- Software Heritage: `swh:1:snp:88494981f12250ce51b6e3b0293d626dd279c888`
