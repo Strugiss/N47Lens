@@ -62,9 +62,10 @@ See [`n47lens.example.toml`](n47lens.example.toml) for a complete example.
 | `--output`, `-o` | Text report path |
 | `--html PATH` | HTML report path |
 | `--no-html` | Do not write the HTML report |
-| `--lang {it,en}` | Report language |
 | `--version` | Show the version |
 | `--help` | Show the help |
+
+The report is currently in Italian; English output is planned for 0.2.0.
 
 ## Output
 

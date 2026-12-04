@@ -103,7 +103,7 @@ class Contatori:
 class Esito:
     status: int
     data: object = None
-    headers: dict = None
+    headers: dict | None = None
 
     @property
     def ok(self):

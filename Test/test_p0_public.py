@@ -22,7 +22,7 @@ def test_example_config_is_valid_toml():
     data = config.load_config(str(EXAMPLE))
     assert data["github"]["owner"] == "your-github-username"
     assert data["pypi"]["package"] == "your-package"
-    assert data["report"]["language"] == "en"
+    assert data["report"]["language"] == "it"
 
 
 def test_load_config_rejects_broken_toml(tmp_path):
@@ -75,14 +75,14 @@ def test_cli_help(capsys):
     out = capsys.readouterr().out
     assert "--config" in out
     assert "--output" in out
-    assert "--lang" in out
+    assert "--html" in out
 
 
 def test_cli_version(capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert "n47lens 1.0.0" in capsys.readouterr().out
+    assert "n47lens 0.1.0" in capsys.readouterr().out
 
 
 def test_cli_invalid_config_returns_2(tmp_path, capsys):

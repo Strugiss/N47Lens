@@ -28,7 +28,9 @@ from .pypi_api import PypiMetaVista, PypiOverallVista, PypiRecentVista
 from .zenodo_api import ZenodoReportVista
 
 try:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
 

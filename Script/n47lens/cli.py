@@ -165,7 +165,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", "-o", metavar="PATH", help="text report path")
     parser.add_argument("--html", metavar="PATH", help="HTML report path")
     parser.add_argument("--no-html", action="store_true", help="do not write the HTML report")
-    parser.add_argument("--lang", choices=("it", "en"), help="report language")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
@@ -185,8 +184,6 @@ def main(argv=None):
         except ValueError as exc:
             print(f"ERRORE: {exc}")
             return 2
-    if args.lang:
-        config.REPORT_LANGUAGE = args.lang
 
     env = {}
     file_env, _env_path, _errore = core.parse_env_any(config.ENV_PATHS)

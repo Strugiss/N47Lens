@@ -431,7 +431,7 @@ def _stato_sottomissione(vista):
     """Badge del caso JOSS/pyOpenSci: aperta/in attesa ambra, chiusa/rifiutata rossa."""
     if vista.stato == "open":
         return "mid", "aperta · in attesa"
-    etichette = [str(l).lower() for l in (vista.label or [])]
+    etichette = [str(label).lower() for label in (vista.label or [])]
     if "rejected" in etichette or "rifiutata" in etichette:
         return "err", "chiusa · rifiutata"
     return "err", "chiusa"

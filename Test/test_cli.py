@@ -26,7 +26,7 @@ from unittest.mock import patch
 
 from n47lens import cli, config, core, report
 from n47lens.github_api import (ChaossVista, JobFallitoVista,
-                                       NotificheVista, RunVista, WorkflowVista)
+                                       NotificheVista, RunVista)
 from n47lens.openalex_api import OpenAlexVista
 from n47lens.pypi_api import PypiMetaVista, PypiOverallVista, PypiRecentVista
 from n47lens.zenodo_api import ZenodoReportVista

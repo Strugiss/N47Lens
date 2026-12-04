@@ -12,10 +12,11 @@ dal .env; il token non compare mai nelle viste.
 
 import datetime
 import re
+import statistics
 from dataclasses import dataclass, field
 
 from . import config
-from .core import Esito
+from .core import Esito, parse_dt
 
 
 @dataclass
@@ -195,7 +196,7 @@ def sottomissione(client, caso):
     iss = esito.data
     vista.titolo = iss.get("title")
     vista.stato = iss.get("state")
-    vista.label = [l.get("name", "") for l in iss.get("labels", []) or []]
+    vista.label = [label.get("name", "") for label in iss.get("labels", []) or []]
     vista.creato = iss.get("created_at")
     vista.aggiornato = iss.get("updated_at")
     vista.commenti = iss.get("comments")
@@ -333,11 +334,6 @@ def primo_errore(testo):
             return r[:200]
     righe = [r.strip() for r in testo.splitlines() if r.strip()]
     return righe[-1][:200] if righe else "(log vuoto)"
-
-
-import statistics
-
-from .core import parse_dt
 
 
 @dataclass

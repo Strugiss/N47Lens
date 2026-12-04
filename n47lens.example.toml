@@ -3,7 +3,7 @@
 
 [report]
 title = "N47Lens"
-language = "en"          # "en" or "it"
+language = "it"          # reserved: the report is Italian in 0.1.0; English planned for 0.2.0
 output = "n47lens-report.txt"
 
 [github]
