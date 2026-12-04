@@ -1,5 +1,6 @@
 site_name: N47Lens
 site_description: Monitor the online presence of research outputs across GitHub, Zenodo, PyPI and OpenAlex.
+site_url: https://strugiss.github.io/N47Lens/
 repo_url: https://github.com/Strugiss/N47Lens
 repo_name: Strugiss/N47Lens
 edit_uri: edit/main/docs/
