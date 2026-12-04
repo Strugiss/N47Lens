@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "n47lens"
+version = "1.0.0"
+description = "Monitor the online presence of research outputs across GitHub, Zenodo, PyPI and OpenAlex."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Alessandro Tulli (N47Lab)" }]
+keywords = ["research", "monitoring", "provenance", "open-science", "github", "zenodo", "pypi", "openalex"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["requests>=2.31"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+
+[project.scripts]
+n47lens = "n47lens.cli:entrypoint"
+
+[project.urls]
+Homepage = "https://github.com/Strugiss/N47Lens"
+Issues = "https://github.com/Strugiss/N47Lens/issues"
+
+[tool.setuptools]
+package-dir = { "" = "Script" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["Script"]
+include = ["n47lens*"]
+
+[tool.pytest.ini_options]
+testpaths = ["Test"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

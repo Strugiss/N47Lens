@@ -1,0 +1,92 @@
+# N47Lens
+
+N47Lens monitors the **online presence of research outputs** across GitHub, Zenodo, PyPI and OpenAlex, and produces a read-only report in text and HTML. It never modifies remote resources and never prints tokens.
+
+## What it reads
+
+- **GitHub API** — repositories, releases and downloads, issues/PRs, CI/actions, traffic, notifications.
+- **Zenodo** — public records (views and downloads).
+- **PyPI** — package version and downloads (via pypistats).
+- **OpenAlex** — author by ORCID and citations of Zenodo DOIs.
+- **Hacker News, Ecosyste.ms, Internet Archive** — optional mentions and archive hits.
+
+## Requirements
+
+- Python >= 3.11
+- A GitHub token with read-only access (required for the GitHub section)
+- Optional `GH_NOTIF_TOKEN` for notifications
+
+## Install
+
+```bash
+pip install n47lens
+# or from source
+git clone https://github.com/Strugiss/N47Lens.git
+cd N47Lens
+pip install -e ".[dev]"
+```
+
+## Quick start
+
+```bash
+cp n47lens.example.toml n47lens.toml
+# edit n47lens.toml with your owner, repos, Zenodo records and package
+export GITHUB_TOKEN=...
+n47lens --config n47lens.toml --output report.txt
+```
+
+The HTML report is written next to the text report (`report.html`), unless you pass `--no-html`.
+
+## Configuration
+
+The TOML file has these sections:
+
+| Section | Keys |
+|---|---|
+| `[report]` | `title`, `language` (`en`/`it`), `output` |
+| `[github]` | `owner`, `repos` |
+| `[zenodo]` | `records` (`id`, `label`) |
+| `[pypi]` | `package` |
+| `[openalex]` | `mailto`, `orcid` |
+| `[submissions]` | `cases` (`name`, `org`, `repo`, `number`, `since`) |
+| `[mentions]` | `terms` |
+| `[archive]` | `queries` (`label`, `query`) |
+
+See [`n47lens.example.toml`](n47lens.example.toml) for a complete example.
+
+## CLI
+
+| Option | Description |
+|---|---|
+| `--config PATH` | TOML configuration file |
+| `--output`, `-o` | Text report path |
+| `--html PATH` | HTML report path |
+| `--no-html` | Do not write the HTML report |
+| `--lang {it,en}` | Report language |
+| `--version` | Show the version |
+| `--help` | Show the help |
+
+## Output
+
+The text report contains the GitHub, Zenodo, PyPI, OpenAlex and mention sections, plus a "RICHIEDE AZIONE?" summary. The HTML report is a self-contained page with inline CSS and no external requests.
+
+## Privacy
+
+- Tokens are read from environment variables or a local `.env`; they are never printed.
+- The report contains public data, but review it before sharing: it may include repository names and submission links.
+- N47Lens is read-only on every remote service.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check Script/n47lens Test
+mypy Script/n47lens
+```
+
+The test suite uses fake clients and zero network access.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

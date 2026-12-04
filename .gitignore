@@ -1,0 +1,30 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and builds
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Generated reports and local backups
+n47lens-report.txt
+n47lens-report.html
+Script/check_github_report.txt
+Script/check_github_report.html
+Report/
+Backup_*/
+Archivio/
+Documenti/
+AGENTS.md
+Script/PublishMonitor.py

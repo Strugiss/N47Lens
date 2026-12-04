@@ -1,0 +1,38 @@
+# N47Lens configuration example.
+# Copy to n47lens.toml and edit the values for your project.
+
+[report]
+title = "N47Lens"
+language = "en"          # "en" or "it"
+output = "n47lens-report.txt"
+
+[github]
+owner = "your-github-username"
+repos = ["your-repo"]
+
+[zenodo]
+# One entry per record: id and a short label.
+records = [
+  { id = "00000000", label = "your Zenodo record" },
+]
+
+[pypi]
+package = "your-package"
+
+[openalex]
+mailto = "you@example.org"   # used for the OpenAlex polite pool
+orcid = "0000-0000-0000-0000"
+
+[submissions]
+# name, org, repo, issue number, date after which new comments are reported
+cases = [
+  { name = "JOSS", org = "openjournals", repo = "joss-reviews", number = 1, since = "2026-01-01" },
+]
+
+[mentions]
+terms = ["your-github-username", "your-project"]
+
+[archive]
+queries = [
+  { label = "your project", query = "\"your-project\"" },
+]
