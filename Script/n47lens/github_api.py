@@ -229,8 +229,9 @@ def sottomissione(client, caso):
     return vista
 
 
-def menzioni(client, termine):
+def menzioni(client, termine, owners=None):
     """Menzioni del termine (search issue+PR, esterni dedup, max 10 voci)."""
+    owners = list(config.OWNERS if owners is None else owners)
     vista = MenzioniVista(termine=termine)
     esterni = []
     for suffisso in ("is:issue", "is:pull-request"):
@@ -245,7 +246,7 @@ def menzioni(client, termine):
         vista.totale += len(items)
         for i in items:
             fn = str(i.get("repository_url") or "").split("/repos/")[-1]
-            if fn.lower().startswith((config.OWNER + "/").lower()):
+            if any(fn.lower().startswith((o + "/").lower()) for o in owners):
                 continue
             tipo = "PR" if "pull_request" in i else "Issue"
             esterni.append((fn, tipo, i))

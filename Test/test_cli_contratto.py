@@ -159,7 +159,7 @@ def test_sezione_d_scrive_senza_crash():
         writer = report.Writer(path)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                report.sezione_d(writer, data)
+                report.sezione_d(writer, data, lingua="it")
         finally:
             writer.close()
         with open(path, "r", encoding="utf-8") as f:

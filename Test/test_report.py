@@ -65,12 +65,16 @@ def _data_minima(**kw):
 
 
 def _render_testo(data, tmp_path, nome="report.txt"):
-    """render su Writer temporaneo (stdout silenziato); ritorna il testo del file."""
+    """render italiano su Writer temporaneo (stdout silenziato); ritorna il testo.
+
+    F3: il default di `config.REPORT_LANGUAGE` è `en`; i test di questa suite
+    verificano le etichette italiane, quindi la lingua è esplicita.
+    """
     path = tmp_path / nome
     writer = report.Writer(str(path))
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            report.render(data, writer)
+            report.render(data, writer, lingua="it")
     finally:
         writer.close()
     return path.read_text(encoding="utf-8")
@@ -136,6 +140,23 @@ def test_writer_encoding_utf8(tmp_path):
     assert path.read_text(encoding="utf-8") == testo + "\n"
     assert testo.encode("utf-8") in path.read_bytes()
     assert w.f.closed is True
+
+
+def test_memory_writer_equivalente_al_writer(tmp_path):
+    data = _data_minima(avvio=datetime.datetime(2026, 9, 17, 12, 0, 0),
+                        token_caratteri=40, notif_token_caratteri=None,
+                        client_usato="requests")
+    path = tmp_path / "report.txt"
+    memory = report.MemoryWriter(path=str(path))
+    report.render(data, memory, lingua="it")
+    memory.close()
+    writer = report.Writer(str(path))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            report.render(data, writer, lingua="it")
+    finally:
+        writer.close()
+    assert memory.testo() == path.read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- formattatori
@@ -234,7 +255,7 @@ def test_render_sintesi_statistiche_e_azioni(tmp_path):
                      "pr_aperte": 1, "notifiche_totali": 4, "notifiche_unread": 2},
         esito_notifiche="OK", azioni=["prima azione", "seconda azione"])
     testo = _render_testo(data, tmp_path)
-    assert "   Stelle totali (6 repo): 10" in testo
+    assert "   Stelle totali (0 repo): 10" in testo
     assert "   Fork totali: 2" in testo
     assert "   Download totali release: 5" in testo
     assert "   Issue aperte: 3 | PR aperte: 1" in testo
@@ -244,7 +265,7 @@ def test_render_sintesi_statistiche_e_azioni(tmp_path):
 
 def test_render_sintesi_zeri_e_nessuna_azione(tmp_path):
     testo = _render_testo(_data_minima(), tmp_path)
-    assert "   Stelle totali (6 repo): 0" in testo
+    assert "   Stelle totali (0 repo): 0" in testo
     assert "   Notifiche: 0 totali, 0 non lette (accesso: n/d)" in testo
     assert "   - NO: nessuna azione richiesta." in testo
 
@@ -511,7 +532,7 @@ def test_render_sezione_g(tmp_path):
     assert "   Titolo: Titolo" in testo
     assert "   Pubblicato: 2026-08-14 | Versione: v1 | DOI: 10.5281/zenodo.21938548" in testo
     assert "   Views: 10 (5 uniche) | Download: 3 (2 unici)" in testo
-    assert "   TOTALE Zenodo (7 record): 21 download complessivi | 70 views (35 uniche)" in testo
+    assert "   TOTALE Zenodo (8 record): 21 download complessivi | 70 views (35 uniche)" in testo
 
 
 def test_render_sezione_g_errore_e_none(tmp_path):

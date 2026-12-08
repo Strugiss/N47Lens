@@ -72,7 +72,17 @@ See [`n47lens.example.toml`](n47lens.example.toml) for a complete example.
 | `--version` | Show the version |
 | `--help` | Show the help |
 
-The report is currently in Italian; English output is planned for 0.2.0.
+The report is in **English by default**; set `[report] language = "it"` for Italian.
+
+## Local GUI
+
+```bash
+n47lens gui --config n47lens.toml
+```
+
+Opens `http://127.0.0.1:8765/` (loopback only): token wizard, TOML editor,
+run progress, report preview and download. The token stays in the process or
+in `~/.config/n47lens/.env`; it is never returned to the browser.
 
 ## Output
 

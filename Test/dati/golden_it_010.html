@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N47Lens — Report del 2026-09-17 12:00</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;700&family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* STANDARD_VISIVO — variante chiara (documenti/report, §5) */
+    --bg:#f7f6f2;
+    --card:#ffffff;
+    --bordo:rgba(12,30,54,0.15);
+    --testo:#1a1a1a;
+    --muted:#4a4a4a;
+    --ambra:#f0b429;
+    --ambra-testo:#8a6118;
+    --ambra-tenue:rgba(240,180,41,0.16);
+    --brass:#b87333;
+    --blu:#5ba3e6;
+    --blu-testo:#3a82c4;
+    --verde:#1a9e1a;
+    --verde-tenue:rgba(26,158,26,0.10);
+    --rosso:#b42318;           /* deroga semantica motivata: errore (non in palette) */
+    --rosso-tenue:rgba(180,35,24,0.08);
+    --neutro-tenue:rgba(12,30,54,0.06);
+    --radius:12px;
+    --font-head:'Orbitron','Inter','Segoe UI',sans-serif;
+    --font-body:'Inter','Open Sans','Segoe UI',sans-serif;
+    --font-mono:'Share Tech Mono','Consolas','Courier New',monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--testo);font-family:var(--font-body);font-weight:300;font-size:15px;line-height:1.55}
+  a{color:var(--blu-testo);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .topbar{background:var(--card);border-bottom:2px solid var(--ambra);padding:14px 28px;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{font-family:var(--font-head);font-weight:900;letter-spacing:2px;font-size:17px}
+  .brand .punto{color:var(--ambra)}
+  .brand small{display:block;font-family:var(--font-body);font-weight:600;letter-spacing:.6px;
+    font-size:11px;color:var(--muted);text-transform:uppercase}
+  .spazio{flex:1}
+  .sigillo{font-family:var(--font-mono);font-size:12px;color:var(--ambra-testo);
+    background:var(--ambra-tenue);border:1px solid var(--ambra);border-radius:var(--radius);padding:3px 10px}
+
+  main{max-width:1060px;margin:0 auto;padding:26px 22px 40px}
+
+  .hero h1{font-family:var(--font-head);font-weight:700;font-size:23px;letter-spacing:.5px;margin:6px 0 4px}
+  .hero p{margin:2px 0;color:var(--muted)}
+  .meta{font-family:var(--font-mono);font-size:13px;margin-top:10px;color:var(--muted)}
+  .meta b{color:var(--testo);font-weight:400}
+
+  /* Riquadro "RICHIEDE AZIONE?" con semaforo */
+  .azione{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--bordo);
+    border-left:6px solid var(--ambra);border-radius:var(--radius);padding:14px 18px;margin:20px 0 8px}
+  .azione .semaforo{width:16px;height:16px;border-radius:50%;background:var(--ambra);
+    box-shadow:0 0 8px rgba(240,180,41,.6);margin-top:3px;flex:0 0 auto}
+  .azione h2{font-size:15px;margin:0 0 4px;font-family:var(--font-body);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+  .azione ul{margin:4px 0 0;padding-left:18px}
+  .azione li{margin:2px 0}
+  .azione .tag{font-family:var(--font-mono);font-size:12px;border-radius:8px;padding:1px 8px;border:1px solid}
+  .tag-att{background:var(--ambra-tenue);border-color:var(--ambra);color:var(--ambra-testo)}
+  .tag-err{background:var(--rosso-tenue);border-color:var(--rosso);color:var(--rosso)}
+  .azione.ok{border-left-color:var(--verde)}
+  .azione.mid{border-left-color:var(--ambra)}
+  .azione.err{border-left-color:var(--rosso)}
+  .azione .semaforo.ok{background:var(--verde);box-shadow:0 0 8px rgba(26,158,26,.6)}
+  .azione .semaforo.mid{background:var(--ambra)}
+  .azione .semaforo.err{background:var(--rosso);box-shadow:0 0 8px rgba(180,35,24,.6)}
+
+  /* KPI */
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0 22px}
+  .kpi .voce{background:var(--card);border:1px solid var(--bordo);border-radius:var(--radius);padding:10px 14px}
+  .kpi .val{font-family:var(--font-mono);font-size:24px;color:var(--testo)}
+  .kpi .lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+  .kpi .voce.ok{border-top:3px solid var(--verde)}
+  .kpi .voce.mid{border-top:3px solid var(--ambra)}
+
+  /* Indice */
+  .indice{background:var(--card);border:1px solid var(--bordo);border-radius:var(--radius);padding:12px 18px;margin-bottom:26px}
+  .indice h2{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin:0 0 8px}
+  .indice ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+  .indice li{font-family:var(--font-mono);font-size:13px}
+  .pallino{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+  .p-ok{background:var(--verde)}
+  .p-mid{background:var(--ambra)}
+  .p-err{background:var(--rosso)}
+  .p-neutro{background:rgba(12,30,54,0.28)}
+
+  /* Sezioni */
+  section.sez{margin:0 0 22px}
+  .sez > header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--bordo);padding-bottom:8px;margin-bottom:12px}
+  .sez .lettera{font-family:var(--font-head);font-weight:900;font-size:14px;background:var(--ambra);
+    color:#101014;border-radius:10px;padding:4px 11px}
+  .sez h2{font-size:17px;font-weight:700;margin:0}
+  .sez .stato{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;font-family:var(--font-mono);font-size:12px;border-radius:8px;padding:1px 9px;border:1px solid}
+  .b-ok{background:var(--verde-tenue);border-color:var(--verde);color:#1a1a1a}
+  .b-mid{background:var(--ambra-tenue);border-color:var(--ambra);color:var(--ambra-testo)}
+  .b-err{background:var(--rosso-tenue);border-color:var(--rosso);color:var(--rosso)}
+  .b-neutro{background:var(--neutro-tenue);border-color:var(--bordo);color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--bordo);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px}
+  .card h3{margin:0 0 8px;font-size:14px;font-weight:700}
+  .card h3 .mono{font-family:var(--font-mono);font-weight:400;color:var(--muted);font-size:13px}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--bordo);
+    border-radius:var(--radius);overflow:hidden;font-size:14px}
+  th{font-family:var(--font-mono);font-weight:400;font-size:12px;text-transform:uppercase;letter-spacing:.6px;
+    text-align:left;color:var(--muted);background:var(--neutro-tenue);padding:8px 10px;border-bottom:1px solid var(--bordo)}
+  td{padding:7px 10px;border-bottom:1px solid var(--bordo);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{font-family:var(--font-mono);text-align:right}
+  td.nome{font-weight:600}
+  .dim{color:var(--muted);font-size:13px}
+  .mono{font-family:var(--font-mono)}
+
+  ul.lista{margin:6px 0 0;padding-left:18px}
+  ul.lista li{margin:3px 0}
+  .nuovo{font-family:var(--font-mono);font-size:11.5px;color:#101014;background:var(--ambra);
+    border-radius:6px;padding:0 6px;margin-left:6px}
+  .chiusa{color:var(--muted)}
+
+  details{background:var(--card);border:1px solid var(--bordo);border-radius:var(--radius);
+    padding:8px 14px;margin-bottom:8px}
+  details summary{cursor:pointer;font-weight:600;font-size:14px}
+  details[open] summary{margin-bottom:6px}
+  details .dim{margin:4px 0}
+
+  .totale{font-family:var(--font-mono);font-size:14px;background:var(--ambra-tenue);
+    border:1px solid var(--ambra);border-radius:var(--radius);padding:8px 14px;margin-top:10px}
+  .nota{font-size:13px;color:var(--muted);margin-top:8px}
+  .errore-riga{color:var(--rosso)}
+  .rate-riga{color:var(--ambra-testo)}
+
+  footer{border-top:1px solid var(--bordo);margin-top:34px;padding-top:14px;
+    font-family:var(--font-mono);font-size:12.5px;color:var(--muted)}
+  footer .riga{margin:3px 0}
+  .firma{border-top:1px solid var(--bordo);margin-top:14px;padding-top:8px;font-family:var(--font-mono);
+    font-size:11.5px;color:var(--muted)}
+  @media print{
+    body{background:#ffffff}
+    .kpi .voce,table,.card,details,.azione{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+<div class="brand"><span class="punto">●</span> N47Lens</div>
+<div class="spazio"></div>
+<div class="sigillo">report di sola lettura</div>
+</div>
+<main>
+<div class="hero">
+<h1>Report di monitoraggio pubblicazioni</h1>
+<p>GitHub · JOSS/pyOpenSci · Zenodo · PyPI · OpenAlex · CHAOSS · Hacker News · Ecosyste.ms · Internet Archive</p>
+<div class="meta"><b>Esecuzione:</b> 2026-09-17 12:00 (locale) &nbsp;·&nbsp; <b>Durata:</b> 13 min &nbsp;·&nbsp; <b>Versione:</b> 0.1.0 &nbsp;·&nbsp; <b>Client:</b> requests &nbsp;·&nbsp; <b>Chiamate HTTP:</b> 123</div>
+</div>
+<div class="azione mid">
+<div class="semaforo mid" title="Richiede azione"></div>
+<div>
+<h2>Richiede azione? Sì — 2 voci</h2>
+<ul><li><span class="tag tag-att">!</span> JOSS #11102: 2 commenti nuovi dopo il 2026-08-07</li><li><span class="tag tag-att">!</span> Notifiche non lette: 1</li></ul>
+</div>
+</div>
+<p class="nota">Le voci sopra sono informative: nessuna modifica viene fatta automaticamente da questo report.</p>
+<div class="kpi">
+<div class="voce ok"><div class="val">7</div><div class="lab">stelle (3 repo)</div></div>
+<div class="voce ok"><div class="val">2</div><div class="lab">fork</div></div>
+<div class="voce ok"><div class="val">11</div><div class="lab">download release GitHub</div></div>
+<div class="voce ok"><div class="val">1234</div><div class="lab">download PyPI complessivi</div></div>
+<div class="voce ok"><div class="val">84</div><div class="lab">download Zenodo</div></div>
+<div class="voce ok"><div class="val">2</div><div class="lab">notifiche GitHub</div></div>
+<div class="voce ok"><div class="val">4321/5000</div><div class="lab">rate limit GitHub</div></div>
+</div>
+<nav class="indice">
+<h2>Indice — clicca una sezione</h2>
+<ul>
+<li><a href="#a"><span class="pallino p-err"></span>A · Traffico repo</a></li>
+<li><a href="#b"><span class="pallino p-err"></span>B · Sottomissioni</a></li>
+<li><a href="#c"><span class="pallino p-err"></span>C · Menzioni GitHub</a></li>
+<li><a href="#d"><span class="pallino p-neutro"></span>D · CI / Actions</a></li>
+<li><a href="#e"><span class="pallino p-mid"></span>E · Notifiche</a></li>
+<li><a href="#f"><span class="pallino p-mid"></span>F · Sintesi</a></li>
+<li><a href="#g"><span class="pallino p-err"></span>G · Zenodo</a></li>
+<li><a href="#h"><span class="pallino p-ok"></span>H · PyPI</a></li>
+<li><a href="#i"><span class="pallino p-err"></span>I · Citazioni</a></li>
+<li><a href="#j"><span class="pallino p-err"></span>J · CHAOSS-lite</a></li>
+<li><a href="#k"><span class="pallino p-ok"></span>K · Menzioni esterne</a></li>
+</ul>
+</nav>
+<section class="sez" id="a">
+<header>
+<span class="lettera">A</span>
+<h2>Traffico repo — 3 progetti</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 500)</span></span>
+</header>
+<table>
+<thead><tr><th>Repo</th><th class="num">Stelle</th><th class="num">Fork</th><th class="num">Issue</th><th class="num">PR</th><th class="num">Views 14gg</th><th class="num">Clones 14gg</th><th class="num">Release</th><th>Ultimo push</th></tr></thead>
+<tbody>
+<tr><td class="nome">N47Lab</td><td class="num">7</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num">120 / 45</td><td class="num">10 / 5</td><td class="num">2</td><td class="mono dim">2026-09-16 08:00 UTC</td></tr>
+<tr><td class="nome">TRILogos</td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="mono dim"><span class="errore-riga">n/d</span></td></tr>
+<tr><td class="nome">research-timeline</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0 / 0</td><td class="num">0 / 0</td><td class="num">0</td><td class="mono dim">n/d</td></tr>
+</tbody>
+</table><p class="nota">Views e Clones sono «totali / unici» negli ultimi 14 giorni. Le colonne vuote contano 0, non «dato mancante».</p>
+<details>
+<summary>Dettaglio release e ultimo commit (3 repo)</summary>
+<div class="dim"><b class="mono">N47Lab</b> — 2 release: v1.0.0 (2026-08-01), v0.9.0 (2026-07-01) · download: 11 · ultimo commit: 2026-09-15 19:42 UTC — «Fix definitivo del renderer»</div>
+<div class="dim"><b class="mono">TRILogos</b> — <span class="errore-riga">release non leggibili (HTTP 500)</span> · ultimo commit: <span class="errore-riga">non leggibile (HTTP 500)</span></div>
+<div class="dim"><b class="mono">research-timeline</b> — nessuna release · ultimo commit: nessun commit</div>
+</details>
+</section>
+<section class="sez" id="b">
+<header>
+<span class="lettera">B</span>
+<h2>Sottomissioni — JOSS, pyOpenSci</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 404)</span></span>
+</header>
+<div class="card">
+<h3>JOSS — <span class="mono">openjournals/joss-reviews#11102</span> &nbsp;<span class="badge b-mid">aperta · in attesa</span></h3>
+<p class="dim" style="margin:0 0 6px">Titolo: «Submission JOSS» · Creato 2026-08-07 00:00 UTC · Aggiornato 2026-09-16 00:00 UTC · Commenti: 4 · Label: 0/pre-review-checks, review</p><ul class="lista"><li><span class="mono">2026-09-16 10:00 UTC</span> — referee: <em>Fix the tests</em><span class="nuovo">NUOVO</span></li><li><span class="mono">2026-09-14 09:00 UTC</span> — Strugiss: <em>Grazie, fatto</em><span class="nuovo">NUOVO</span></li><li><span class="mono">2026-08-10 12:00 UTC</span> — editor: <em>Benvenuto</em></li></ul><p class="nota">Commenti nuovi dopo la soglia (2026-08-08): <b>2</b>.</p>
+</div>
+<div class="card">
+<h3>pyOpenSci — <span class="mono">pyOpenSci/software-submission#338</span></h3>
+<p class="errore-riga" style="margin:0">Issue non leggibile (HTTP 404): Not Found</p>
+</div>
+</section>
+<section class="sez" id="c">
+<header>
+<span class="lettera">C</span>
+<h2>Menzioni GitHub — search API</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 403)</span></span>
+</header>
+<table>
+<thead><tr><th>Termine</th><th class="num">Risultati</th><th class="num">Esterni</th><th>Nota</th></tr></thead>
+<tbody>
+<tr><td class="nome mono">Strugiss</td><td class="num">5</td><td class="num">2</td><td class="dim">1 mostrati · altri 1 non mostrati</td></tr>
+<tr><td class="nome mono">N47Lab</td><td class="num">0</td><td class="num">0</td><td class="dim">nessun risultato esterno</td></tr>
+<tr><td class="nome mono">TRILogos</td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="dim"><span class="errore-riga">ricerca non riuscita (HTTP 403)</span></td></tr>
+</tbody>
+</table>
+</section>
+<section class="sez" id="d">
+<header>
+<span class="lettera">D</span>
+<h2>CI / Actions — ultimi 2 run per workflow</h2>
+<span class="stato"><span class="badge b-neutro">non indicizzato</span></span>
+</header>
+<table>
+<thead><tr><th>Repo</th><th>Workflow</th><th>Run</th><th>Esito</th><th>Data</th></tr></thead>
+<tbody>
+<tr><td class="nome">N47Lab</td><td class="mono">CI</td><td class="mono">#10 CI</td><td><span class="badge b-ok">successo</span></td><td class="mono dim">2026-09-10 10:00 UTC</td></tr>
+<tr><td class="nome">N47Lab</td><td class="mono">CI</td><td class="mono">#42 CI</td><td><span class="badge b-err">fallito</span></td><td class="mono dim">2026-09-16 10:00 UTC</td></tr>
+<tr><td class="nome">N47Lab</td><td class="mono">Docs</td><td>—</td><td><span class="badge b-neutro">nessun run</span></td><td>—</td></tr>
+<tr><td class="nome">TRILogos</td><td>—</td><td>—</td><td><span class="badge b-neutro">nessuna Actions (404)</span></td><td>—</td></tr>
+<tr><td class="nome">research-timeline</td><td>—</td><td>—</td><td><span class="badge b-neutro">nessun workflow</span></td><td>—</td></tr>
+</tbody>
+</table>
+<p class="nota">Job fallito pytest | step: Run pytest — primo errore: test_x fallito</p>
+<p class="nota">Job fallito docs | step: - — log non scaricato (limite 8 raggiunto)</p>
+</section>
+<section class="sez" id="e">
+<header>
+<span class="lettera">E</span>
+<h2>Notifiche GitHub</h2>
+<span class="stato"><span class="badge b-mid">1 non lette</span></span>
+</header>
+<ul class="lista"><li><span class="mono">NUOVA</span> [Issue] Titolo notifica | esterno/repo | 2026-09-14 00:00 UTC</li><li><span class="mono">LETTA</span> [PullRequest] Altra notifica | esterno/repo | 2026-09-12 00:00 UTC</li></ul>
+<p class="nota">Non lette: <b>1</b> / 2.</p>
+</section>
+<section class="sez" id="f">
+<header>
+<span class="lettera">F</span>
+<h2>Sintesi</h2>
+<span class="stato"><span class="badge b-mid">2 azioni</span></span>
+</header>
+<div class="kpi">
+<div class="voce ok"><div class="val">7</div><div class="lab">stelle totali</div></div>
+<div class="voce ok"><div class="val">2</div><div class="lab">fork</div></div>
+<div class="voce ok"><div class="val">11</div><div class="lab">download release GitHub</div></div>
+<div class="voce mid"><div class="val">2</div><div class="lab">issue aperte · 1 PR</div></div>
+<div class="voce ok"><div class="val">2</div><div class="lab">notifiche · 1 non lette</div></div>
+<div class="voce ok"><div class="val">4</div><div class="lab">citazioni OpenAlex</div></div>
+</div>
+<div class="azione mid">
+<div class="semaforo mid" title="Richiede azione"></div>
+<div>
+<h2>Richiede azione? Sì — 2 voci</h2>
+<ul><li><span class="tag tag-att">!</span> JOSS #11102: 2 commenti nuovi dopo il 2026-08-07</li><li><span class="tag tag-att">!</span> Notifiche non lette: 1</li></ul>
+</div>
+</div>
+<p class="nota">Le voci sopra sono informative: nessuna modifica viene fatta automaticamente da questo report.</p>
+</section>
+<section class="sez" id="g">
+<header>
+<span class="lettera">G</span>
+<h2>Zenodo — record pubblici</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 500)</span></span>
+</header>
+<table>
+<thead><tr><th>Record</th><th>DOI</th><th>Pubblicato</th><th class="num">Views</th><th class="num">Download</th></tr></thead>
+<tbody>
+<tr><td class="nome">research-timeline v0.3.0</td><td class="mono">10.5281/zenodo.23247547</td><td class="mono dim">2026-08-11</td><td class="num">10</td><td class="num">3</td></tr>
+<tr><td class="nome">PRL preprint</td><td class="mono">10.5281/zenodo.21938548</td><td class="mono dim">2026-08-12</td><td class="num">20</td><td class="num">6</td></tr>
+<tr><td class="nome">dossier pi-echo</td><td class="mono">10.5281/zenodo.21893791</td><td class="mono dim">2026-08-13</td><td class="num">30</td><td class="num">9</td></tr>
+<tr><td class="nome">duplicato timeline v0.2.0</td><td class="mono">10.5281/zenodo.21893741</td><td class="mono dim">2026-08-14</td><td class="num">40</td><td class="num">12</td></tr>
+<tr><td class="nome">research-timeline v0.2.3</td><td class="mono">10.5281/zenodo.21862618</td><td class="mono dim">2026-08-15</td><td class="num">50</td><td class="num">15</td></tr>
+<tr><td class="nome">N47Lab-QuantumResearch v1.0.5</td><td class="mono">10.5281/zenodo.21856082</td><td class="mono dim">2026-08-16</td><td class="num">60</td><td class="num">18</td></tr>
+<tr><td class="nome">N47Lab v1.0.1</td><td class="mono">10.5281/zenodo.21830154</td><td class="mono dim">2026-08-17</td><td class="num">70</td><td class="num">21</td></tr>
+<tr><td class="nome">pasm-experiments v1.0.1</td><td class="mono">10.5281/zenodo.21830151</td><td class="mono dim"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td><td class="num"><span class="errore-riga">n/d</span></td></tr>
+</tbody>
+</table>
+<div class="totale">Totale: 84 download · 280 views (140 uniche)</div>
+</section>
+<section class="sez" id="h">
+<header>
+<span class="lettera">H</span>
+<h2>PyPI — pacchetto research-timeline</h2>
+<span class="stato"><span class="badge b-ok">OK</span></span>
+</header>
+<div class="card">
+<h3>PyPI — pacchetto <span class="mono">research-timeline</span></h3>
+<p style="margin:0">Download recenti: ultimo giorno <b>2</b> · ultima settimana <b>14</b> · ultimo mese <b>60</b>.</p>
+<p style="margin:8px 0 0"><b>Totale complessivo (senza mirror):</b> <span class="mono">1234 download</span> dal 2026-08-01 al 2026-09-01.</p>
+<p style="margin:8px 0 0"><b>Versione attuale:</b> <span class="mono">0.2.3</span> · requires_python <span class="mono">&gt;=3.11</span> · upload 2026-08-10.</p>
+</div>
+</section>
+<section class="sez" id="i">
+<header>
+<span class="lettera">I</span>
+<h2>Citazioni — OpenAlex</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 500)</span></span>
+</header>
+<table>
+<thead><tr><th>DOI Zenodo</th><th>Lavoro</th><th class="num">Anno</th><th class="num">Citazioni</th></tr></thead>
+<tbody>
+<tr><td class="mono dim">10.5281/zenodo.21938548</td><td>Observation of a Classical Prethermal Discrete Time Crystal</td><td class="num">2025</td><td class="num">4</td></tr>
+<tr><td class="mono dim">10.5281/zenodo.21893791</td><td>dossier pi-echo</td><td class="num">—</td><td class="num"><span class="badge b-neutro">non indicizzato</span></td></tr>
+<tr><td class="mono dim">10.5281/zenodo.23247547</td><td>research-timeline v0.3.0</td><td class="num">—</td><td class="num"><span class="badge b-err">errore (HTTP 500)</span></td></tr>
+</tbody>
+</table>
+<p class="nota">Autore (ORCID 0009-0008-9201-6080): Alessandro Tulli · lavori: 5 · citazioni: 9.</p>
+<div class="totale">Record indicizzati: 1 su 8 · citazioni complessive: 4</div>
+</section>
+<section class="sez" id="j">
+<header>
+<span class="lettera">J</span>
+<h2>CHAOSS-lite — bus factor, release, tempi issue</h2>
+<span class="stato"><span class="badge b-err">errore (HTTP 500)</span></span>
+</header>
+<table>
+<thead><tr><th>Repo</th><th>Bus factor</th><th>Frequenza release</th><th>Issue</th></tr></thead>
+<tbody>
+<tr><td class="nome">N47Lab</td><td>3 contributor (Strugiss, 62%)</td><td class="dim">3 release · media 1.2 giorni</td><td class="dim">10 totali (5 chiuse, closure ratio 50%)<br>tempo mediano prima risposta: 2.5 giorni (campione 10 issue)<br>senza risposta: 2 su 10<br>prima issue #1 del 2026-08-01: «Prima issue»</td></tr>
+<tr><td class="nome">TRILogos</td><td><span class="errore-riga">non leggibile (HTTP 500)</span></td><td class="dim">n/d (0 release)</td><td class="dim"><span class="errore-riga">non leggibili (HTTP 500)</span></td></tr>
+</tbody>
+</table>
+<p class="nota">«Bus factor 1» significa: tutto il progetto si regge su una persona sola. È il valore atteso per un laboratorio individuale; nessun allarme.</p>
+</section>
+<section class="sez" id="k">
+<header>
+<span class="lettera">K</span>
+<h2>Menzioni esterne — Hacker News, Ecosyste.ms, Internet Archive</h2>
+<span class="stato"><span class="badge b-ok">OK</span></span>
+</header>
+<div class="card">
+<h3>Hacker News <span class="mono dim">(hn.algolia.com)</span></h3>
+<p style="margin:0">3 ricerche (2 termini + link ai repo) · hit rilevanti dopo precisione e dedup: <b>2</b>.</p><ul class="lista"><li><span class="mono">N47Lab</span>: 2 hit · top: «N47Lab su HN» (2026-09-16, 5 punti, 2 commenti)</li><li><span class="mono">TRILogos</span>: 0 hit</li><li><span class="mono">github.com/Strugiss</span>: 1 hit · top: «Repo N47Lab» (2026-09-15, 1 punti, 0 commenti)</li></ul>
+</div>
+<div class="card">
+<h3>Ecosyste.ms <span class="mono dim">(repos.ecosyste.ms, packages.ecosyste.ms)</span></h3>
+<ul class="lista"><li><span class="mono">N47Lab</span>: 7 stelle · 2 fork · 1 issue · licenza MIT · sinc. 2026-09-16</li><li>Pacchetto <span class="mono">research-timeline</span> (pypi.org): v0.2.3 del 2026-08-10 · 5 versioni · dipendenti: 2 pacchetti / 3 repo</li></ul>
+</div>
+<div class="card">
+<h3>Internet Archive <span class="mono dim">(archive.org)</span></h3>
+<ul class="lista"><li><span class="mono">DOI PRL</span>: 4 item · top: «Record PRL» (2026-01-02)</li></ul><p class="nota">I risultati Internet Archive sono match full-text (non esatto): molti item possono essere contenuti estranei al progetto.</p>
+</div>
+</section>
+<footer>
+<div class="riga">Rate limit GitHub (ultima chiamata): 4321 residui su 5000 · Chiamate HTTP totali: 123 (incluse le ripetizioni da retry)</div>
+<div class="firma">Report generato localmente · sola lettura · nessuna credenziale mostrata · N47Lens 0.1.0</div>
+</footer>
+</main>
+</body>
+</html>

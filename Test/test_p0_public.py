@@ -22,7 +22,7 @@ def test_example_config_is_valid_toml():
     data = config.load_config(str(EXAMPLE))
     assert data["github"]["owner"] == "your-github-username"
     assert data["pypi"]["package"] == "your-package"
-    assert data["report"]["language"] == "it"
+    assert data["report"]["language"] == "en"
 
 
 def test_load_config_rejects_broken_toml(tmp_path):
@@ -43,8 +43,9 @@ def test_apply_config_updates_globals(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     for name in (
-        "OWNER", "REPOS", "ZENODO_RECORDS", "PYPI_PACKAGE", "OPENALEX_MAILTO",
-        "ORCID", "CASI_SOTTOMISSIONE", "TERMINI_MENZIONI", "ARCHIVE_QUERIES",
+        "OWNER", "REPOS", "OWNERS", "GITHUB_GROUPS", "ZENODO_RECORDS",
+        "PYPI_PACKAGE", "PYPI_PACKAGES", "OPENALEX_MAILTO", "ORCID",
+        "CASI_SOTTOMISSIONE", "TERMINI_MENZIONI", "ARCHIVE_QUERIES",
         "REPORT_TITLE", "REPORT_LANGUAGE",
     ):
         monkeypatch.setattr(config, name, getattr(config, name))
@@ -82,7 +83,7 @@ def test_cli_version(capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert "n47lens 0.1.0" in capsys.readouterr().out
+    assert "n47lens 0.2.0" in capsys.readouterr().out
 
 
 def test_cli_invalid_config_returns_2(tmp_path, capsys):

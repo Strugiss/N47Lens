@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Viste Zenodo, sezione G (F1): 7 record pubblici con statistiche di views/download.
+"""Viste Zenodo, sezione G (F1): 8 record pubblici con statistiche di views/download.
 
 Estratto 1:1 dalla sezione G del monolite Archivio\\PublishMonitor_v3_20260916.py: stesse chiamate HTTP
 (stesso URL per record, senza token), stessi campi. Nessuna stampa, nessun globale:
@@ -60,7 +60,7 @@ def record(client, rid):
 
 
 def raccogli(client):
-    """I 7 record di config.ZENODO_RECORDS, in ordine, con i totali del monolite."""
+    """Gli 8 record di config.ZENODO_RECORDS, in ordine, con i totali del monolite."""
     report = ZenodoReportVista()
     for rid, _nome in config.ZENODO_RECORDS:
         vista = record(client, rid)

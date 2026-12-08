@@ -343,23 +343,23 @@ def test_main_happy_path(tmp_path, monkeypatch):
     visto = {}
     data_finta = object()
 
-    def finto_render(data, writer):
-        visto["data"] = data
-        visto["writer"] = writer
-        writer.p("RENDER-FINTO")
+    def finto_esegui(env, client, lingua=None, on_step=None, path=None,
+                     report_path=None):
+        visto["env"] = env
+        visto["client"] = client
+        return cli.runner.RisultatoRun(
+            data=data_finta, testo="RENDER-FINTO\n", html="<html></html>")
 
-    with patch.object(cli, "raccogli", return_value=data_finta) as mock_raccogli, \
-            patch.object(cli.report, "render", side_effect=finto_render):
+    with patch.object(cli.runner, "esegui", side_effect=finto_esegui) as mock_esegui:
         codice = cli.main()
 
     assert codice == 0
-    env, client = mock_raccogli.call_args[0]
+    env, client = mock_esegui.call_args[0]
     assert env["GITHUB_TOKEN"] == "token-di-prova"
     assert client.token == "token-di-prova"
     assert client.contatori.chiamate == 0
-    assert visto["data"] is data_finta
-    assert visto["writer"].path == str(report_path)
-    assert visto["writer"].f.closed is True
+    assert visto["env"] is env
+    assert visto["client"] is client
     assert report_path.read_text(encoding="utf-8") == "RENDER-FINTO\n"
 
 
@@ -373,11 +373,12 @@ def test_main_fallback_report_non_scrivibile(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "tempfile",
                         SimpleNamespace(gettempdir=lambda: str(tmp_path)))
 
-    def finto_render(data, writer):
-        writer.p("FALLBACK-OK")
+    def finto_esegui(env, client, lingua=None, on_step=None, path=None,
+                     report_path=None):
+        return cli.runner.RisultatoRun(
+            data=object(), testo="FALLBACK-OK\n", html="<html></html>")
 
-    with patch.object(cli, "raccogli", return_value=object()), \
-            patch.object(cli.report, "render", side_effect=finto_render):
+    with patch.object(cli.runner, "esegui", side_effect=finto_esegui):
         codice = cli.main()
 
     assert codice == 0

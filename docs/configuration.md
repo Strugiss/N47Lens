@@ -7,10 +7,10 @@ N47Lens reads a TOML file passed with `--config`. Start from
 
 | Section | Keys | Meaning |
 |---|---|---|
-| `[report]` | `title`, `language`, `output` | Report title and default text output. `language` is reserved for 0.2.0; the 0.1.0 report is Italian. |
-| `[github]` | `owner`, `repos` | GitHub owner and repository names (one owner, many repos). |
+| `[report]` | `title`, `language`, `output` | Report title and default text output. `language` defaults to `en`; `it` is selectable. |
+| `[github]` | `owner`, `repos` **or** `[[github.owners]]` | One owner with many repos (0.1.0 form) or multiple owners (0.2.0 form). The two forms are alternatives. |
 | `[zenodo]` | `records` (`id`, `label`) | Zenodo record IDs to monitor. |
-| `[pypi]` | `package` | PyPI package name. |
+| `[pypi]` | `package` **or** `packages` | One package (0.1.0 form) or a list of packages (0.2.0 form). The two forms are alternatives. |
 | `[openalex]` | `mailto`, `orcid` | OpenAlex polite-pool email and author ORCID. |
 | `[submissions]` | `cases` (`name`, `org`, `repo`, `number`, `since`) | JOSS/pyOpenSci submission issues and the date after which new comments are reported. |
 | `[mentions]` | `terms` | Terms searched in Hacker News and GitHub mentions. |
@@ -21,17 +21,26 @@ N47Lens reads a TOML file passed with `--config`. Start from
 ```toml
 [report]
 title = "N47Lens"
+language = "en"
 output = "n47lens-report.txt"
 
 [github]
 owner = "your-github-username"
 repos = ["your-repo"]
 
+# 0.2.0 alternative to the two lines above:
+# [[github.owners]]
+# owner = "second-org"
+# repos = ["repo-a", "repo-b"]
+
 [zenodo]
 records = [{ id = "00000000", label = "your Zenodo record" }]
 
 [pypi]
 package = "your-package"
+
+# 0.2.0 alternative:
+# packages = ["package-a", "package-b"]
 
 [openalex]
 mailto = "you@example.org"

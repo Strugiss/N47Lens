@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Report HTML del run (F4-A): pagina unica di sola lettura dalla stessa ReportData.
+"""Report HTML del run (F3-F4): pagina unica di sola lettura dalla ReportData.
 
 Zero rete, zero dipendenze (solo stdlib), nessuna stampa: costruisce l'HTML dalla
 sola ReportData con CSS inline e badge semantici, con l'aspetto del mockup approvato
 Documenti\\mockup\\mockup_report_html.html. Sezioni A-K nell'ordine del report
 testuale, indice con pallini di stato, un unico `<details>` nella sezione A. Ogni
-valore dinamico passa da html.escape(quote=True) e il troncamento avviene prima
-dell'escape. `report.py` resta l'unico autore del report testuale: qui il testo non
-cambia di un byte.
+stringa utente passa da `i18n.t_html` (catalogo HTML IT/EN) e ogni valore dinamico
+è un parametro escapato da `t_html`; il troncamento avviene prima dell'escape.
+Nessuna risorsa esterna: i font sono quelli di sistema del CSS. `report.py` resta
+l'unico autore del report testuale: qui il testo non cambia di un byte.
 
-API: `costruisci_html(data, path=None) -> str` (pura) e `render_html(data, path)`
-(scrive utf-8 con newline LF e ritorna la stringa scritta; unico errore previsto:
-OSError).
+API: `costruisci_html(data, path=None, lingua=None) -> str` (pura) e
+`render_html(data, path, lingua=None)` (scrive utf-8 con newline LF e ritorna la
+stringa scritta; unico errore previsto: OSError). `lingua=None` usa
+`config.REPORT_LANGUAGE` (default `en`).
 """
 
 import html
@@ -19,16 +21,12 @@ import html
 try:
     from . import __version__ as _VERSIONE
 except ImportError:
-    _VERSIONE = "F4-A"
+    _VERSIONE = "F3-F4"
 
 from . import config
 from .github_api import primo_errore
-from .report import data_solo, fmt_date, fmt_durata
-
-_FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
-          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-          '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;700'
-          '&family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">')
+from .i18n import lingua_valida, t_html
+from .report import _testo_azione, data_solo, fmt_date, fmt_durata
 
 _CSS = """  :root{
     /* STANDARD_VISIVO — variante chiara (documenti/report, §5) */
@@ -179,9 +177,21 @@ def _esc(valore):
     return html.escape(str(valore), quote=True)
 
 
-def _testo(valore):
+def _nd(lingua):
+    """Segnaposto «dato assente» nella lingua del report."""
+    return t_html(lingua, "html.nd")
+
+
+def _o_nd(valore, lingua):
+    """Valore dinamico o segnaposto «n/d»; il chiamante lo passa a `t_html`."""
+    if valore is None or str(valore) == "":
+        return _nd(lingua)
+    return valore
+
+
+def _testo(valore, lingua):
     """Escape con fallback «n/d» per i campi assenti."""
-    return _esc(valore) or "n/d"
+    return _esc(valore) or _nd(lingua)
 
 
 def _taglia(valore, n):
@@ -190,49 +200,53 @@ def _taglia(valore, n):
     return testo[:n] + ("..." if len(testo) > n else "")
 
 
-def _dato(esito, valore):
+def _dato(esito, valore, lingua):
     """Cella da un esito: valore escapato se ok, «n/d» neutro senza dato, rosso se errore."""
     if esito is None or not esito.ok:
-        return '<span class="errore-riga">n/d</span>'
+        return '<span class="errore-riga">%s</span>' % _nd(lingua)
     if valore is None:
-        return "n/d"
+        return _nd(lingua)
     return _esc(valore)
 
 
 def _badge(classe, testo):
-    return '<span class="badge %s">%s</span>' % (classe, _esc(testo))
+    """Badge: `testo` e' HTML fidato (t_html o valore gia' escapato dal chiamante)."""
+    return '<span class="badge %s">%s</span>' % (classe, testo)
 
 
 def _pallino(chiave):
     return '<span class="pallino p-%s"></span>' % chiave
 
 
-def _stato_sezione(esiti, non_eseguita=False, parziale=False, solo_404_neutro=False):
+def _stato_sezione(esiti, lingua, non_eseguita=False, parziale=False,
+                   solo_404_neutro=False):
     """Stato deterministico di sezione: ok/mid/err/neutro + etichetta badge."""
     esiti = [e for e in esiti if e is not None]
     if non_eseguita:
-        return "neutro", "non raccolta"
+        return "neutro", t_html(lingua, "html.stato.non_raccolta")
     if any(e.status == 429 for e in esiti):
-        return "mid", "rate limit"
+        return "mid", t_html(lingua, "html.stato.rate_limit")
     errori = [e for e in esiti if e.status != 200]
     if solo_404_neutro:
         errori = [e for e in errori if e.status != 404]
     if errori:
-        return "err", "errore (HTTP %s)" % errori[0].status
+        return "err", t_html(lingua, "html.stato.errore_http",
+                             status=errori[0].status)
     if parziale:
-        return "mid", "parziale"
+        return "mid", t_html(lingua, "html.stato.parziale")
     if any(e.status == 404 for e in esiti):
-        return "neutro", "non indicizzato"
-    return "ok", "OK"
+        return "neutro", t_html(lingua, "html.stato.non_indicizzato")
+    return "ok", t_html(lingua, "html.stato.ok")
 
 
 def _tabella(headers, righe):
-    """Tabella HTML: headers = [(testo, classe)], righe = [[(html_gia_escapato, classe)]].
+    """Tabella HTML: headers = [(html_fidato, classe)], righe = [[(html, classe)]].
 
-    Ogni cella arriva gia' escapata dai chiamanti; qui si aggiungono solo i tag.
+    Header e celle arrivano gia' tradotti/escapati dai chiamanti; qui si
+    aggiungono solo i tag.
     """
     thead = "".join(
-        ('<th class="%s">%s</th>' % (cls, _esc(testo))) if cls else ("<th>%s</th>" % _esc(testo))
+        ('<th class="%s">%s</th>' % (cls, testo)) if cls else ("<th>%s</th>" % testo)
         for testo, cls in headers)
     corpo = []
     for riga in righe:
@@ -253,13 +267,14 @@ def _card(titolo, corpo, bordo=None):
     return '<div class="card"%s>\n<h3>%s</h3>\n%s\n</div>' % (stile, titolo, corpo)
 
 
-def _griglia_kpi(voci):
-    """Griglia KPI: voci = [(valore, etichetta, classe «ok»/«mid»/None)]."""
+def _griglia_kpi(voci, lingua):
+    """Griglia KPI: voci = [(valore, etichetta_html_fidata, classe «ok»/«mid»/None)]."""
     celle = []
     for valore, etichetta, classe in voci:
         cls = "voce" + (" " + classe if classe else "")
+        mostrato = _nd(lingua) if valore is None else _esc(valore)
         celle.append('<div class="%s"><div class="val">%s</div><div class="lab">%s</div></div>'
-                     % (cls, _esc("n/d" if valore is None else valore), _esc(etichetta)))
+                     % (cls, mostrato, etichetta))
     return '<div class="kpi">\n%s\n</div>' % "\n".join(celle)
 
 
@@ -273,28 +288,37 @@ def _esito_notifiche(data):
 
 # ---------------------------------------------------------------- testata e azioni
 
-def _header():
+def _header(lingua):
     return ('<div class="topbar">\n'
-            '<div class="brand"><span class="punto">●</span> N47Lens</div>\n'
+            '<div class="brand"><span class="punto">●</span> %s</div>\n'
             '<div class="spazio"></div>\n'
-            '<div class="sigillo">report di sola lettura</div>\n'
-            '</div>')
+            '<div class="sigillo">%s</div>\n'
+            '</div>' % (t_html(lingua, "html.brand"),
+                        t_html(lingua, "html.sigillo")))
 
 
-def _hero(data):
-    avvio = data.avvio.strftime("%Y-%m-%d %H:%M") if data.avvio is not None else "n/d"
+def _hero(data, lingua):
+    avvio = data.avvio.strftime("%Y-%m-%d %H:%M") if data.avvio is not None else _nd(lingua)
     contatori = data.contatori
-    chiamate = contatori.chiamate if contatori is not None else "n/d"
+    chiamate = contatori.chiamate if contatori is not None else _nd(lingua)
+    durata = fmt_durata(data.durata_sec, lingua)
     return ('<div class="hero">\n'
-            '<h1>Report di monitoraggio pubblicazioni</h1>\n'
-            '<p>GitHub · JOSS/pyOpenSci · Zenodo · PyPI · OpenAlex · CHAOSS · Hacker News · '
-            'Ecosyste.ms · Internet Archive</p>\n'
-            '<div class="meta"><b>Esecuzione:</b> %s (locale) &nbsp;·&nbsp; '
-            '<b>Durata:</b> %s &nbsp;·&nbsp; <b>Versione:</b> %s &nbsp;·&nbsp; '
-            '<b>Client:</b> %s &nbsp;·&nbsp; <b>Chiamate HTTP:</b> %s</div>\n'
-            '</div>' % (_esc(avvio), _esc(fmt_durata(data.durata_sec)),
-                        _esc(data.versione) or "n/d", _esc(data.client_usato) or "n/d",
-                        _esc(chiamate)))
+            '<h1>%s</h1>\n'
+            '<p>%s</p>\n'
+            '<div class="meta"><b>%s</b> %s %s &nbsp;·&nbsp; '
+            '<b>%s</b> %s &nbsp;·&nbsp; <b>%s</b> %s &nbsp;·&nbsp; '
+            '<b>%s</b> %s &nbsp;·&nbsp; <b>%s</b> %s</div>\n'
+            '</div>' % (
+                t_html(lingua, "html.hero.titolo"),
+                t_html(lingua, "html.hero.fonti"),
+                t_html(lingua, "html.hero.esecuzione"), _esc(avvio),
+                t_html(lingua, "html.hero.locale"),
+                t_html(lingua, "html.hero.durata"), _esc(durata),
+                t_html(lingua, "html.hero.versione"),
+                _esc(data.versione) or _nd(lingua),
+                t_html(lingua, "html.hero.client"),
+                _esc(data.client_usato) or _nd(lingua),
+                t_html(lingua, "html.hero.chiamate"), _esc(chiamate)))
 
 
 def _tag_azione(azione):
@@ -309,33 +333,34 @@ def _tag_azione(azione):
     return "tag-att", "!"
 
 
-def _riquadro_azioni(azioni):
+def _riquadro_azioni(azioni, lingua):
     """Riquadro «RICHIEDE AZIONE?»: verde se lista vuota, ambra altrimenti, rosso se grave."""
     azioni = list(azioni or [])
     grave = any(("HTTP 403" in a or "HTTP 401" in a or "falliti" in a) for a in azioni)
     if not azioni:
-        chiave, titolo = "ok", "Richiede azione? No — nessuna azione richiesta"
+        chiave, titolo = "ok", t_html(lingua, "html.azione.titolo_no")
     elif grave:
         chiave = "err"
-        titolo = "Richiede azione? Sì — %d voci" % len(azioni)
+        titolo = t_html(lingua, "html.azione.titolo_si", n=len(azioni))
     else:
         chiave = "mid"
-        titolo = "Richiede azione? Sì — %d voci" % len(azioni)
+        titolo = t_html(lingua, "html.azione.titolo_si", n=len(azioni))
     voci = ""
     if azioni:
         lis = []
         for azione in azioni:
             classe, etichetta = _tag_azione(azione)
             lis.append('<li><span class="tag %s">%s</span> %s</li>'
-                       % (classe, _esc(etichetta), _esc(azione)))
+                       % (classe, _esc(etichetta), _esc(_testo_azione(azione, lingua))))
         voci = "<ul>%s</ul>" % "".join(lis)
-    return ('<div class="azione %s">\n<div class="semaforo %s" title="Richiede azione"></div>\n'
+    return ('<div class="azione %s">\n<div class="semaforo %s" title="%s"></div>\n'
             '<div>\n<h2>%s</h2>\n%s\n</div>\n</div>\n'
-            '<p class="nota">Le voci sopra sono informative: nessuna modifica viene fatta '
-            'automaticamente da questo report.</p>' % (chiave, chiave, _esc(titolo), voci))
+            '<p class="nota">%s</p>' % (
+                chiave, chiave, t_html(lingua, "html.azione.tooltip"), titolo, voci,
+                t_html(lingua, "html.azione.nota")))
 
 
-def _kpi_testa(data):
+def _kpi_testa(data, lingua):
     """KPI in testa: stelle, fork, download release/PyPI/Zenodo, notifiche, rate limit."""
     st = data.statistiche or {}
     zen = data.zenodo
@@ -351,21 +376,25 @@ def _kpi_testa(data):
     else:
         rate = None
     voci = [
-        (st.get("stelle", 0), "stelle (%d repo)" % len(data.repos),
+        (st.get("stelle", 0), t_html(lingua, "html.kpi.stelle", n=len(data.repos)),
          "ok" if data.repos else "mid"),
-        (st.get("fork", 0), "fork", "ok"),
-        (st.get("download", 0), "download release GitHub", "ok"),
-        (pypi_dl, "download PyPI complessivi", "ok" if pypi_dl is not None else "mid"),
-        (zen_dl, "download Zenodo", "ok" if zen_dl is not None else "mid"),
-        (notif, "notifiche GitHub", "ok" if notif is not None else "mid"),
-        (rate, "rate limit GitHub", "ok" if rate is not None else "mid"),
+        (st.get("fork", 0), t_html(lingua, "html.kpi.fork"), "ok"),
+        (st.get("download", 0), t_html(lingua, "html.kpi.download_release"), "ok"),
+        (pypi_dl, t_html(lingua, "html.kpi.download_pypi"),
+         "ok" if pypi_dl is not None else "mid"),
+        (zen_dl, t_html(lingua, "html.kpi.download_zenodo"),
+         "ok" if zen_dl is not None else "mid"),
+        (notif, t_html(lingua, "html.kpi.notifiche"),
+         "ok" if notif is not None else "mid"),
+        (rate, t_html(lingua, "html.kpi.rate"),
+         "ok" if rate is not None else "mid"),
     ]
-    return _griglia_kpi(voci)
+    return _griglia_kpi(voci, lingua)
 
 
 # ---------------------------------------------------------------- sezioni A-K
 
-def _sez_a(data):
+def _sez_a(data, lingua):
     """A) Traffico repo: tabella 9 colonne + unico <details> release/commit."""
     esiti = []
     parziale = False
@@ -383,61 +412,70 @@ def _sez_a(data):
         push = fmt_date(ana.push) if ana.push else None
         righe.append([
             (_esc(repo.nome), "nome"),
-            (_dato(ana.esito, ana.stelle), "num"),
-            (_dato(ana.esito, ana.fork), "num"),
-            (_dato(iss.esito, iss.n_issue if iss.esito.ok else None), "num"),
-            (_dato(iss.esito, iss.n_pr if iss.esito.ok else None), "num"),
-            (_dato(vis.esito, views), "num"),
-            (_dato(clo.esito, clones), "num"),
-            (_dato(rel.esito, len(rel.voci) if rel.esito.ok else None), "num"),
-            (_dato(ana.esito, push), "mono dim"),
+            (_dato(ana.esito, ana.stelle, lingua), "num"),
+            (_dato(ana.esito, ana.fork, lingua), "num"),
+            (_dato(iss.esito, iss.n_issue if iss.esito.ok else None, lingua), "num"),
+            (_dato(iss.esito, iss.n_pr if iss.esito.ok else None, lingua), "num"),
+            (_dato(vis.esito, views, lingua), "num"),
+            (_dato(clo.esito, clones, lingua), "num"),
+            (_dato(rel.esito, len(rel.voci) if rel.esito.ok else None, lingua), "num"),
+            (_dato(ana.esito, push, lingua), "mono dim"),
         ])
         if rel.esito.ok and rel.voci:
-            tags = ["%s (%s)" % (_testo(tag), _esc(data_solo(pubblicata)))
+            tags = [t_html(lingua, "html.a.release_tag",
+                           tag=_o_nd(tag, lingua), data=data_solo(pubblicata))
                     for tag, pubblicata, _n, _d in rel.voci[:8]]
-            testo_rel = "%d release: %s%s" % (len(rel.voci), ", ".join(tags),
-                                              ", ..." if len(rel.voci) > 8 else "")
-            testo_rel += " · download: %d" % rel.download_totali
+            testo_rel = (t_html(lingua, "html.a.release_n", n=len(rel.voci))
+                         + ": " + ", ".join(tags))
+            if len(rel.voci) > 8:
+                testo_rel += t_html(lingua, "html.a.release_coda")
+            testo_rel += t_html(lingua, "html.a.release_download", n=rel.download_totali)
         elif rel.esito.ok:
-            testo_rel = "nessuna release"
+            testo_rel = t_html(lingua, "html.a.release_nessuna")
         else:
-            testo_rel = ('<span class="errore-riga">release non leggibili '
-                         '(HTTP %s)</span>' % rel.esito.status)
+            testo_rel = t_html(lingua, "html.a.release_errore", status=rel.esito.status)
         if com.esito.ok and com.data:
-            testo_com = "%s — «%s»" % (_esc(fmt_date(com.data)),
-                                       _testo(_taglia(com.messaggio, 70)))
+            testo_com = t_html(lingua, "html.a.commit", data=fmt_date(com.data),
+                               messaggio=_o_nd(_taglia(com.messaggio, 70), lingua))
         elif com.esito.ok:
-            testo_com = "nessun commit"
+            testo_com = t_html(lingua, "html.a.commit_nessuno")
         else:
-            testo_com = ('<span class="errore-riga">non leggibile '
-                         '(HTTP %s)</span>' % com.esito.status)
-        dettagli.append('<div class="dim"><b class="mono">%s</b> — %s · ultimo commit: %s</div>'
-                        % (_esc(repo.nome), testo_rel, testo_com))
+            testo_com = t_html(lingua, "html.a.commit_errore", status=com.esito.status)
+        dettagli.append(
+            '<div class="dim"><b class="mono">%s</b> — %s%s%s</div>'
+            % (_esc(repo.nome), testo_rel, t_html(lingua, "html.a.ultimo_commit"),
+               testo_com))
     if data.repos:
-        corpo = _tabella([("Repo", None), ("Stelle", "num"), ("Fork", "num"),
-                          ("Issue", "num"), ("PR", "num"), ("Views 14gg", "num"),
-                          ("Clones 14gg", "num"), ("Release", "num"),
-                          ("Ultimo push", None)], righe)
-        corpo += ('<p class="nota">Views e Clones sono «totali / unici» negli ultimi 14 '
-                  'giorni. Le colonne vuote contano 0, non «dato mancante».</p>')
-        corpo += ('\n<details>\n<summary>Dettaglio release e ultimo commit (%d repo)'
-                  '</summary>\n%s\n</details>' % (len(data.repos), "\n".join(dettagli)))
+        corpo = _tabella([(t_html(lingua, "html.a.tabella.repo"), None),
+                          (t_html(lingua, "html.a.tabella.stelle"), "num"),
+                          (t_html(lingua, "html.a.tabella.fork"), "num"),
+                          (t_html(lingua, "html.a.tabella.issue"), "num"),
+                          (t_html(lingua, "html.a.tabella.pr"), "num"),
+                          (t_html(lingua, "html.a.tabella.views"), "num"),
+                          (t_html(lingua, "html.a.tabella.clones"), "num"),
+                          (t_html(lingua, "html.a.tabella.release"), "num"),
+                          (t_html(lingua, "html.a.tabella.push"), None)], righe)
+        corpo += ('<p class="nota">%s</p>' % t_html(lingua, "html.a.nota"))
+        corpo += ('\n<details>\n<summary>%s</summary>\n%s\n</details>'
+                  % (t_html(lingua, "html.a.dettaglio", n=len(data.repos)),
+                     "\n".join(dettagli)))
     else:
-        corpo = '<p class="nota">Nessun repo in raccolta.</p>'
-    return _stato_sezione(esiti, non_eseguita=not data.repos, parziale=parziale), corpo
+        corpo = '<p class="nota">%s</p>' % t_html(lingua, "html.a.nessun_repo")
+    return _stato_sezione(esiti, lingua, non_eseguita=not data.repos,
+                          parziale=parziale), corpo
 
 
-def _stato_sottomissione(vista):
+def _stato_sottomissione(vista, lingua):
     """Badge del caso JOSS/pyOpenSci: aperta/in attesa ambra, chiusa/rifiutata rossa."""
     if vista.stato == "open":
-        return "mid", "aperta · in attesa"
+        return "mid", t_html(lingua, "html.b.stato_aperta")
     etichette = [str(label).lower() for label in (vista.label or [])]
     if "rejected" in etichette or "rifiutata" in etichette:
-        return "err", "chiusa · rifiutata"
-    return "err", "chiusa"
+        return "err", t_html(lingua, "html.b.stato_rifiutata")
+    return "err", t_html(lingua, "html.b.stato_chiusa")
 
 
-def _sez_b(data):
+def _sez_b(data, lingua):
     """B) Sottomissioni: una card per caso, tag NUOVO sui commenti oltre soglia."""
     esiti = []
     cards = []
@@ -449,56 +487,64 @@ def _sez_b(data):
         intest = ('%s — <span class="mono">%s/%s#%d</span>'
                   % (_esc(caso.nome), _esc(caso.org), _esc(caso.repo), caso.num))
         if not v.esito.ok:
-            cards.append(_card(intest,
-                               '<p class="errore-riga" style="margin:0">Issue non leggibile '
-                               '(HTTP %s)%s</p>' % (v.esito.status, _esc(v.esito.messaggio))))
+            cards.append(_card(intest, t_html(
+                lingua, "html.b.errore_issue", status=v.esito.status,
+                msg=_o_nd(v.esito.messaggio, lingua))))
             continue
-        chiave, etichetta = _stato_sottomissione(v)
+        chiave, etichetta = _stato_sottomissione(v, lingua)
         intest += " &nbsp;" + _badge("b-" + chiave, etichetta)
-        label = ", ".join(v.label) or "nessuna"
-        corpo = ('<p class="dim" style="margin:0 0 6px">Titolo: «%s» · Creato %s · '
-                 'Aggiornato %s · Commenti: %s · Label: %s</p>'
-                 % (_testo(_taglia(v.titolo, 110)), _testo(fmt_date(v.creato)),
-                    _testo(fmt_date(v.aggiornato)), _testo(v.commenti), _esc(label)))
+        label = ", ".join(v.label) or t_html(lingua, "html.b.label_nessuna")
+        corpo = ('<p class="dim" style="margin:0 0 6px">%s</p>'
+                 % t_html(lingua, "html.b.meta",
+                          titolo=_o_nd(_taglia(v.titolo, 110), lingua),
+                          creato=fmt_date(v.creato),
+                          aggiornato=fmt_date(v.aggiornato),
+                          commenti=_o_nd(v.commenti, lingua), label=label))
         ec = v.esito_commenti
         if ec is not None and ec.ok and isinstance(ec.data, list):
             if v.commenti_letti == 0:
-                corpo += '<p class="nota">Commenti: nessuno.</p>'
+                corpo += '<p class="nota">%s</p>' % t_html(
+                    lingua, "html.b.commenti_nessuno")
             else:
                 lis = []
                 for creata, login, tronco, nuovo in v.ultimi:
-                    tag = '<span class="nuovo">NUOVO</span>' if nuovo else ""
+                    tag = ('<span class="nuovo">%s</span>'
+                           % t_html(lingua, "html.b.nuovo")) if nuovo else ""
                     lis.append('<li><span class="mono">%s</span> — %s: <em>%s</em>%s</li>'
-                               % (_esc(fmt_date(creata)), _testo(login), _esc(tronco), tag))
+                               % (_esc(fmt_date(creata)),
+                                  _esc(_o_nd(login, lingua)), _esc(tronco), tag))
                 corpo += '<ul class="lista">%s</ul>' % "".join(lis)
-            corpo += ('<p class="nota">Commenti nuovi dopo la soglia (%s): <b>%s</b>.</p>'
-                      % (_testo(data_solo(v.soglia_dt)), _esc(v.nuovi)))
+            corpo += ('<p class="nota">%s</p>' % t_html(
+                lingua, "html.b.commenti_soglia", soglia=data_solo(v.soglia_dt),
+                nuovi=_o_nd(v.nuovi, lingua)))
         else:
             stato = ec.status if ec is not None else -1
             messaggio = ec.messaggio if ec is not None else ""
-            corpo += ('<p class="nota errore-riga">Commenti non leggibili (HTTP %s)%s</p>'
-                      % (stato, _esc(messaggio)))
+            corpo += ('<p class="nota errore-riga">%s</p>' % t_html(
+                lingua, "html.b.commenti_errore", status=stato, msg=messaggio))
         cards.append(_card(intest, corpo))
     if not data.sottomissioni:
-        cards.append('<p class="nota">Nessun caso di sottomissione in raccolta.</p>')
-    return _stato_sezione(esiti, non_eseguita=not data.sottomissioni), "\n".join(cards)
+        cards.append('<p class="nota">%s</p>'
+                     % t_html(lingua, "html.b.nessun_caso"))
+    return _stato_sezione(esiti, lingua, non_eseguita=not data.sottomissioni), \
+        "\n".join(cards)
 
 
-def _nota_menzione(vista):
+def _nota_menzione(vista, lingua):
     if vista.errori:
         stati = ", ".join(str(e.status) for _s, e in vista.errori)
-        return '<span class="errore-riga">ricerca non riuscita (HTTP %s)</span>' % _esc(stati)
+        return t_html(lingua, "html.c.nota_errore", status=stati)
     if not vista.ok_ricerca:
-        return "ricerca non riuscita"
+        return t_html(lingua, "html.c.nota_fallita")
     if not vista.esterni_count:
-        return "nessun risultato esterno"
-    testo = "%d mostrati" % len(vista.voci)
+        return t_html(lingua, "html.c.nota_nessun_esterno")
+    testo = t_html(lingua, "html.c.nota_mostrati", n=len(vista.voci))
     if vista.altri:
-        testo += " · altri %d non mostrati" % vista.altri
-    return _esc(testo)
+        testo += t_html(lingua, "html.c.nota_altri", n=vista.altri)
+    return testo
 
 
-def _sez_c(data):
+def _sez_c(data, lingua):
     """C) Menzioni: tabella termine/risultati/esterni/nota."""
     esiti = []
     righe = []
@@ -509,19 +555,21 @@ def _sez_c(data):
             risultati = _esc(vista.totale)
             esterni = _esc(vista.esterni_count)
         else:
-            risultati = '<span class="errore-riga">n/d</span>'
-            esterni = '<span class="errore-riga">n/d</span>'
+            risultati = '<span class="errore-riga">%s</span>' % _nd(lingua)
+            esterni = '<span class="errore-riga">%s</span>' % _nd(lingua)
         righe.append([(_esc(vista.termine), "nome mono"), (risultati, "num"),
-                      (esterni, "num"), (_nota_menzione(vista), "dim")])
+                      (esterni, "num"), (_nota_menzione(vista, lingua), "dim")])
     if data.menzioni:
-        corpo = _tabella([("Termine", None), ("Risultati", "num"), ("Esterni", "num"),
-                          ("Nota", None)], righe)
+        corpo = _tabella([(t_html(lingua, "html.c.tabella.termine"), None),
+                          (t_html(lingua, "html.c.tabella.risultati"), "num"),
+                          (t_html(lingua, "html.c.tabella.esterni"), "num"),
+                          (t_html(lingua, "html.c.tabella.nota"), None)], righe)
     else:
-        corpo = '<p class="nota">Nessuna ricerca eseguita.</p>'
-    return _stato_sezione(esiti, non_eseguita=not data.menzioni), corpo
+        corpo = '<p class="nota">%s</p>' % t_html(lingua, "html.c.nessuna_ricerca")
+    return _stato_sezione(esiti, lingua, non_eseguita=not data.menzioni), corpo
 
 
-def _sez_d(data):
+def _sez_d(data, lingua):
     """D) CI/Actions: tabella run + job fallito e primo errore del log in piccolo."""
     esiti = []
     righe = []
@@ -530,15 +578,19 @@ def _sez_d(data):
         flusso = list(rc.workflows or [])
         if not flusso:
             righe.append([(_esc(rc.nome), "nome"), ("—", None), ("—", None),
-                          (_badge("b-neutro", "nessun workflow"), None), ("—", None)])
+                          (_badge("b-neutro",
+                                  t_html(lingua, "html.d.nessun_workflow")), None),
+                          ("—", None)])
             continue
         vista0 = flusso[0].vista
         if not vista0.esito.ok and vista0.nome is None:
             esiti.append(vista0.esito)
             if vista0.esito.status == 404:
-                etichetta = _badge("b-neutro", "nessuna Actions (404)")
+                etichetta = _badge("b-neutro",
+                                   t_html(lingua, "html.d.nessuna_actions"))
             else:
-                etichetta = _badge("b-err", "errore (HTTP %s)" % vista0.esito.status)
+                etichetta = _badge("b-err", t_html(
+                    lingua, "html.d.errore_http", status=vista0.esito.status))
             righe.append([(_esc(rc.nome), "nome"), ("—", None), ("—", None),
                           (etichetta, None), ("—", None)])
             continue
@@ -547,123 +599,135 @@ def _sez_d(data):
             esiti.append(wv.esito)
             runs = list(wc.runs or [])
             if not runs:
-                righe.append([(_esc(rc.nome), "nome"), (_testo(wv.nome), "mono"),
-                              ("—", None), (_badge("b-neutro", "nessun run"), None),
+                righe.append([(_esc(rc.nome), "nome"),
+                              (_testo(wv.nome, lingua), "mono"),
+                              ("—", None), (_badge("b-neutro",
+                                                   t_html(lingua, "html.d.nessun_run")),
+                                            None),
                               ("—", None)])
                 continue
             if not runs[0].vista.esito.ok:
                 esiti.append(runs[0].vista.esito)
-                righe.append([(_esc(rc.nome), "nome"), (_testo(wv.nome), "mono"),
-                              ("—", None),
-                              (_badge("b-err", "run non leggibili (HTTP %s)"
-                                      % runs[0].vista.esito.status), None),
+                righe.append([(_esc(rc.nome), "nome"),
+                              (_testo(wv.nome, lingua), "mono"), ("—", None),
+                              (_badge("b-err", t_html(
+                                  lingua, "html.d.run_non_leggibili",
+                                  status=runs[0].vista.esito.status)), None),
                               ("—", None)])
                 continue
             for runc in runs:
                 rv = runc.vista
                 esiti.append(rv.esito)
                 if rv.conclusione == "success":
-                    chiave, testo_esito = "ok", "successo"
+                    chiave = "ok"
+                    testo_esito = t_html(lingua, "html.d.successo")
                 elif rv.conclusione == "failure":
-                    chiave, testo_esito = "err", "fallito"
+                    chiave = "err"
+                    testo_esito = t_html(lingua, "html.d.fallito")
                 else:
-                    chiave, testo_esito = "neutro", rv.conclusione or "n/d"
+                    chiave = "neutro"
+                    testo_esito = _esc(_o_nd(rv.conclusione, lingua))
                 numero = "#%s" % (rv.numero if rv.numero is not None else "-")
                 if rv.nome:
                     numero += " " + _taglia(rv.nome, 40)
                 righe.append([
                     (_esc(rc.nome), "nome"),
-                    (_testo(wv.nome), "mono"),
-                    (_testo(numero), "mono"),
+                    (_testo(wv.nome, lingua), "mono"),
+                    (_testo(numero, lingua), "mono"),
                     (_badge("b-" + chiave, testo_esito), None),
-                    (_testo(fmt_date(rv.creato)), "mono dim"),
+                    (_testo(fmt_date(rv.creato), lingua), "mono dim"),
                 ])
                 if rv.conclusione != "failure":
                     continue
                 jobs = list(runc.jobs or [])
                 if not jobs:
-                    note.append("%s: nessun job marcato failure nei dettagli del run #%s."
-                                % (rc.nome, rv.numero))
+                    note.append(t_html(lingua, "html.d.nessun_job",
+                                       nome=rc.nome, num=rv.numero))
                     continue
                 if not jobs[0].vista.esito.ok:
-                    note.append("%s run #%s: jobs non leggibili (HTTP %s)%s"
-                                % (rc.nome, rv.numero, jobs[0].vista.esito.status,
-                                   jobs[0].vista.esito.messaggio))
+                    note.append(t_html(
+                        lingua, "html.d.jobs_non_leggibili", nome=rc.nome,
+                        num=rv.numero, status=jobs[0].vista.esito.status,
+                        msg=jobs[0].vista.esito.messaggio or ""))
                     continue
                 for jc in jobs[:2]:
                     jv = jc.vista
-                    testo = "Job fallito %s | step: %s" % (_testo(jv.nome), _testo(jv.step))
+                    testo = t_html(lingua, "html.d.job_fallito",
+                                   nome=_o_nd(jv.nome, lingua),
+                                   step=_o_nd(jv.step, lingua))
                     if jc.log is None:
-                        testo += " — log non scaricato (limite %d raggiunto)" % config.MAX_LOG
+                        testo += t_html(lingua, "html.d.log_limite",
+                                        n=config.MAX_LOG)
                     elif jc.log.ok:
-                        testo += " — primo errore: %s" % _taglia(primo_errore(jc.log.data), 200)
+                        testo += t_html(lingua, "html.d.primo_errore",
+                                        errore=_taglia(primo_errore(jc.log.data), 200))
                     else:
-                        testo += (" — log non disponibile (HTTP %s)%s"
-                                  % (jc.log.status, jc.log.messaggio or ""))
+                        testo += t_html(lingua, "html.d.log_non_disponibile",
+                                        status=jc.log.status,
+                                        msg=jc.log.messaggio or "")
                     note.append(testo)
     if data.ci:
-        corpo = _tabella([("Repo", None), ("Workflow", None), ("Run", None),
-                          ("Esito", None), ("Data", None)], righe)
+        corpo = _tabella([(t_html(lingua, "html.d.tabella.repo"), None),
+                          (t_html(lingua, "html.d.tabella.workflow"), None),
+                          (t_html(lingua, "html.d.tabella.run"), None),
+                          (t_html(lingua, "html.d.tabella.esito"), None),
+                          (t_html(lingua, "html.d.tabella.data"), None)], righe)
         for nota in note:
-            corpo += '\n<p class="nota">%s</p>' % _esc(nota)
+            corpo += '\n<p class="nota">%s</p>' % nota
     else:
-        corpo = '<p class="nota">Nessun workflow in raccolta.</p>'
-    return _stato_sezione(esiti, non_eseguita=not data.ci, solo_404_neutro=True), corpo
+        corpo = ('<p class="nota">%s</p>'
+                 % t_html(lingua, "html.d.nessun_workflow_raccolta"))
+    return _stato_sezione(esiti, lingua, non_eseguita=not data.ci,
+                          solo_404_neutro=True), corpo
 
 
-def _sez_e(data):
+def _sez_e(data, lingua):
     """E) Notifiche: card errore tradotta o elenco notifiche."""
     v = data.notifiche
     esito = _esito_notifiche(data)
     if v is None and esito is None:
-        return ("neutro", "non raccolta"), '<p class="nota">Raccolta non eseguita.</p>'
+        return (("neutro", t_html(lingua, "html.stato.non_raccolta")),
+                '<p class="nota">%s</p>' % t_html(lingua, "html.comune.non_eseguita"))
     if esito == "assente":
         corpo = _card(
-            "Notifiche non eseguibili (token assente)",
-            '<p style="margin:0">GH_NOTIF_TOKEN assente nel file '
-            '<span class="mono">.env</span>: la sezione non è eseguibile.</p>\n'
-            '<p class="nota">Cosa fare: creare <span class="mono">GH_NOTIF_TOKEN</span> con '
-            'il permesso «Notifications» e aggiornare il file <span class="mono">.env</span>. '
-            'Nessun token viene mai mostrato in questo report.</p>', "ambra")
-        return ("mid", "token assente"), corpo
+            t_html(lingua, "html.e.token_titolo"),
+            t_html(lingua, "html.e.token_corpo") + "\n"
+            + t_html(lingua, "html.e.token_istruzioni"), "ambra")
+        return ("mid", t_html(lingua, "html.stato.token_assente")), corpo
     if esito == "risposta inattesa":
-        corpo = _card("Notifiche: risposta inattesa dal server",
-                      '<p style="margin:0">Il server ha risposto in un formato non previsto: '
-                      'riprovare al prossimo run.</p>', "ambra")
-        return ("mid", "risposta inattesa"), corpo
+        corpo = _card(t_html(lingua, "html.e.inattesa_titolo"),
+                      t_html(lingua, "html.e.inattesa_corpo"), "ambra")
+        return ("mid", t_html(lingua, "html.stato.risposta_inattesa")), corpo
     if esito != "OK":
         st = v.esito.status if v is not None and v.esito is not None else -1
         msg = v.esito.messaggio if v is not None and v.esito is not None else ""
         if st in (401, 403):
             corpo = _card(
-                "Notifiche non accessibili (HTTP %d)" % st,
-                '<p style="margin:0">Il token esiste ma non ha il permesso '
-                '<span class="mono">Notifications</span> (oppure è scaduto).</p>\n'
-                '<p class="nota">Cosa fare: rigenerare <span class="mono">GH_NOTIF_TOKEN'
-                '</span> con il permesso «Notifications» fra i permessi del token e aggiornare '
-                'il file <span class="mono">.env</span>. Nessun token viene mai mostrato in '
-                'questo report.</p>', "rosso")
-            return ("err", "errore %d" % st), corpo
-        corpo = _card("Notifiche: errore (HTTP %s)%s" % (st, _esc(msg)),
-                      '<p style="margin:0">Errore non legato ai permessi: riprovare al '
-                      'prossimo run.</p>', "rosso")
-        return ("err", "errore (HTTP %s)" % st), corpo
+                t_html(lingua, "html.e.permesso_titolo", status=st),
+                t_html(lingua, "html.e.permesso_corpo") + "\n"
+                + t_html(lingua, "html.e.permesso_istruzioni"), "rosso")
+            return ("err", t_html(lingua, "html.stato.errore_n", n=st)), corpo
+        corpo = _card(t_html(lingua, "html.e.errore_titolo", status=st, msg=msg),
+                      t_html(lingua, "html.e.errore_corpo"), "rosso")
+        return ("err", t_html(lingua, "html.stato.errore_http", status=st)), corpo
     if v.totale == 0:
-        corpo = '<p class="nota">Accesso OK (HTTP 200). Nessuna notifica.</p>'
+        corpo = ('<p class="nota">%s</p>'
+                 % t_html(lingua, "html.e.accesso_ok_nessuna"))
     else:
         lis = []
         for stato, tipo, titolo, repo, aggiornata in v.voci:
             lis.append('<li><span class="mono">%s</span> [%s] %s | %s | %s</li>'
-                       % (_esc(stato), _testo(tipo), _esc(titolo), _esc(repo),
+                       % (_esc(stato), _testo(tipo, lingua), _esc(titolo), _esc(repo),
                           _esc(fmt_date(aggiornata))))
-        corpo = ('<ul class="lista">%s</ul>\n<p class="nota">Non lette: <b>%d</b> / %d.</p>'
-                 % ("".join(lis), v.non_lette, v.totale))
+        corpo = ('<ul class="lista">%s</ul>\n<p class="nota">%s</p>'
+                 % ("".join(lis), t_html(lingua, "html.e.non_lette",
+                                         n=v.non_lette, totale=v.totale)))
     if v.non_lette:
-        return ("mid", "%d non lette" % v.non_lette), corpo
-    return ("ok", "OK"), corpo
+        return ("mid", t_html(lingua, "html.stato.non_lette", n=v.non_lette)), corpo
+    return ("ok", t_html(lingua, "html.stato.ok")), corpo
 
 
-def _sez_f(data):
+def _sez_f(data, lingua):
     """F) Sintesi: griglia KPI + lo stesso riquadro azioni della testa."""
     st = data.statistiche
     esito_notif = _esito_notifiche(data)
@@ -671,131 +735,151 @@ def _sez_f(data):
     citazioni = oa.citazioni_totali if oa is not None else None
     if st is None:
         voci = [
-            (None, "stelle totali", "mid"),
-            (None, "fork", "mid"),
-            (None, "download release GitHub", "mid"),
-            (None, "issue aperte / PR", "mid"),
-            (None, "notifiche", "mid"),
-            (citazioni, "citazioni OpenAlex", "ok" if citazioni is not None else "mid"),
+            (None, t_html(lingua, "html.kpi.stelle_totali"), "mid"),
+            (None, t_html(lingua, "html.kpi.fork"), "mid"),
+            (None, t_html(lingua, "html.kpi.download_release"), "mid"),
+            (None, t_html(lingua, "html.kpi.issue_pr"), "mid"),
+            (None, t_html(lingua, "html.kpi.notifiche_lab"), "mid"),
+            (citazioni, t_html(lingua, "html.kpi.citazioni"),
+             "ok" if citazioni is not None else "mid"),
         ]
     else:
         voci = [
-            (st.get("stelle", 0), "stelle totali", "ok"),
-            (st.get("fork", 0), "fork", "ok"),
-            (st.get("download", 0), "download release GitHub", "ok"),
-            (st.get("issue_aperte", 0), "issue aperte · %d PR" % st.get("pr_aperte", 0),
-             "mid"),
+            (st.get("stelle", 0), t_html(lingua, "html.kpi.stelle_totali"), "ok"),
+            (st.get("fork", 0), t_html(lingua, "html.kpi.fork"), "ok"),
+            (st.get("download", 0), t_html(lingua, "html.kpi.download_release"), "ok"),
+            (st.get("issue_aperte", 0),
+             t_html(lingua, "html.kpi.issue_pr_n", n=st.get("pr_aperte", 0)), "mid"),
             (st.get("notifiche_totali", 0),
-             "notifiche · %d non lette" % st.get("notifiche_unread", 0),
+             t_html(lingua, "html.kpi.notifiche_n", n=st.get("notifiche_unread", 0)),
              "ok" if esito_notif == "OK" else "mid"),
-            (citazioni, "citazioni OpenAlex", "ok" if citazioni is not None else "mid"),
+            (citazioni, t_html(lingua, "html.kpi.citazioni"),
+             "ok" if citazioni is not None else "mid"),
         ]
     azioni = list(data.azioni or [])
     if any(("HTTP 403" in a or "HTTP 401" in a or "falliti" in a) for a in azioni):
-        stato = ("err", "%d azioni" % len(azioni))
+        stato = ("err", t_html(lingua, "html.stato.azioni_n", n=len(azioni)))
     elif azioni:
-        stato = ("mid", "%d azioni" % len(azioni))
+        stato = ("mid", t_html(lingua, "html.stato.azioni_n", n=len(azioni)))
     else:
-        stato = ("ok", "nessuna azione")
-    corpo = _griglia_kpi(voci) + "\n" + _riquadro_azioni(azioni)
+        stato = ("ok", t_html(lingua, "html.stato.nessuna_azione"))
+    corpo = _griglia_kpi(voci, lingua) + "\n" + _riquadro_azioni(azioni, lingua)
     return stato, corpo
 
 
-def _sez_g(data):
+def _sez_g(data, lingua):
     """G) Zenodo: tabella record + riga totale."""
     zen = data.zenodo
     if zen is None:
-        return ("neutro", "non raccolta"), '<p class="nota">Raccolta non eseguita.</p>'
+        return (("neutro", t_html(lingua, "html.stato.non_raccolta")),
+                '<p class="nota">%s</p>' % t_html(lingua, "html.comune.non_eseguita"))
     esiti = []
     righe = []
     for vista, (rid, nome) in zip(zen.viste or [], config.ZENODO_RECORDS):
         esiti.append(vista.esito)
         if vista.esito.ok:
-            pubblicato = _testo(vista.pubblicazione)
-            views = _testo(vista.views)
-            download = _testo(vista.download)
+            pubblicato = _testo(vista.pubblicazione, lingua)
+            views = _testo(vista.views, lingua)
+            download = _testo(vista.download, lingua)
         else:
-            pubblicato = views = download = '<span class="errore-riga">n/d</span>'
+            pubblicato = views = download = ('<span class="errore-riga">%s</span>'
+                                             % _nd(lingua))
         righe.append([(_esc(nome), "nome"), ("10.5281/zenodo." + _esc(rid), "mono"),
                       (pubblicato, "mono dim"), (views, "num"), (download, "num")])
-    corpo = _tabella([("Record", None), ("DOI", None), ("Pubblicato", None),
-                      ("Views", "num"), ("Download", "num")], righe)
-    corpo += ('\n<div class="totale">Totale: %s download · %s views (%s uniche)</div>'
-              % (_esc(zen.tot_download), _esc(zen.tot_views), _esc(zen.tot_uniche)))
-    return _stato_sezione(esiti), corpo
+    corpo = _tabella([(t_html(lingua, "html.g.tabella.record"), None),
+                      (t_html(lingua, "html.g.tabella.doi"), None),
+                      (t_html(lingua, "html.g.tabella.pubblicato"), None),
+                      (t_html(lingua, "html.g.tabella.views"), "num"),
+                      (t_html(lingua, "html.g.tabella.download"), "num")], righe)
+    corpo += ('\n<div class="totale">%s</div>' % t_html(
+        lingua, "html.g.totale", download=zen.tot_download, views=zen.tot_views,
+        uniche=zen.tot_uniche))
+    return _stato_sezione(esiti, lingua), corpo
 
 
-def _riga_pypi(nome, vista):
+def _riga_pypi(nome, vista, lingua):
     """Riga PyPI: 429 ambra con «riprovare più tardi», altri errori rossi."""
     if vista.esito.status == 429:
         if vista.retry_avvenuto:
-            testo = ("%s non disponibile (HTTP 429): PyPI ha risposto rate-limited, "
-                     "1 retry dopo %d secondi senza successo: riprovare più tardi."
-                     % (nome, config.RETRY_PYPI_SEC))
+            testo = t_html(lingua, "html.h.pypi_429_retry", nome=nome,
+                           secondi=config.RETRY_PYPI_SEC)
         else:
-            testo = ("%s non disponibile (HTTP 429): PyPI ha risposto rate-limited: "
-                     "riprovare più tardi." % nome)
-        return '<p class="rate-riga" style="margin:8px 0 0">%s</p>' % _esc(testo)
-    return ('<p class="errore-riga" style="margin:8px 0 0">%s non disponibile (HTTP %s)%s</p>'
-            % (_esc(nome), vista.esito.status, _esc(vista.esito.messaggio)))
+            testo = t_html(lingua, "html.h.pypi_429", nome=nome)
+        return '<p class="rate-riga" style="margin:8px 0 0">%s</p>' % testo
+    return ('<p class="errore-riga" style="margin:8px 0 0">%s</p>'
+            % t_html(lingua, "html.h.pypi_errore", nome=nome,
+                     status=vista.esito.status,
+                     msg=vista.esito.messaggio or ""))
 
 
-def _sez_h(data):
+def _sez_h(data, lingua):
     """H) PyPI: card recenti/complessivo/versione; 429 -> badge ambra con retry."""
     rec, compl, meta = data.pypi_recenti, data.pypi_complessivo, data.pypi_meta
     if rec is None and compl is None and meta is None:
-        return ("neutro", "non raccolta"), '<p class="nota">Raccolta non eseguita.</p>'
+        return (("neutro", t_html(lingua, "html.stato.non_raccolta")),
+                '<p class="nota">%s</p>' % t_html(lingua, "html.comune.non_eseguita"))
     esiti = [x.esito for x in (rec, compl, meta) if x is not None]
-    chiave, etichetta = _stato_sezione(esiti)
+    chiave, etichetta = _stato_sezione(esiti, lingua)
     if chiave == "mid" and any(e.status == 429 for e in esiti):
-        etichetta = "rate limit 429"
+        etichetta = t_html(lingua, "html.stato.rate_limit_429")
     parti = []
     if rec is None:
-        parti.append('<p class="nota">Download recenti: non raccolti.</p>')
+        parti.append('<p class="nota">%s</p>'
+                     % t_html(lingua, "html.h.recenti_non_raccolti"))
     elif rec.esito.ok and isinstance(rec.esito.data, dict):
-        parti.append('<p style="margin:0">Download recenti: ultimo giorno <b>%s</b> · '
-                     'ultima settimana <b>%s</b> · ultimo mese <b>%s</b>.</p>'
-                     % (_testo(rec.last_day), _testo(rec.last_week), _testo(rec.last_month)))
+        parti.append('<p style="margin:0">%s</p>' % t_html(
+            lingua, "html.h.recenti", giorno=_o_nd(rec.last_day, lingua),
+            settimana=_o_nd(rec.last_week, lingua), mese=_o_nd(rec.last_month, lingua)))
     else:
-        parti.append(_riga_pypi("Statistiche «recent»", rec))
+        parti.append(_riga_pypi(t_html(lingua, "html.h.nome_recenti"), rec, lingua))
     if compl is None:
-        parti.append('<p class="nota">Totale complessivo: non raccolto.</p>')
+        parti.append('<p class="nota">%s</p>'
+                     % t_html(lingua, "html.h.complessivo_non_raccolto"))
     elif compl.esito.ok and isinstance(compl.esito.data, dict):
-        intervallo = ("dal %s al %s" % (compl.date_min, compl.date_max)
-                      if compl.date_min and compl.date_max else "intervallo ignoto")
-        parti.append('<p style="margin:8px 0 0"><b>Totale complessivo (senza mirror):</b> '
-                     '<span class="mono">%s download</span> %s.</p>'
-                     % (_esc(compl.totale), _esc(intervallo)))
+        if compl.date_min and compl.date_max:
+            intervallo = t_html(lingua, "html.h.intervallo", min=compl.date_min,
+                                max=compl.date_max)
+        else:
+            intervallo = t_html(lingua, "html.h.intervallo_ignoto")
+        parti.append('<p style="margin:8px 0 0"><b>%s</b> %s</p>' % (
+            t_html(lingua, "html.h.complessivo_etichetta"),
+            t_html(lingua, "html.h.complessivo_valore", totale=compl.totale,
+                   intervallo=intervallo)))
     else:
-        parti.append(_riga_pypi("Totale complessivo", compl))
+        parti.append(_riga_pypi(t_html(lingua, "html.h.nome_complessivo"), compl,
+                                lingua))
     if meta is None:
-        parti.append('<p class="nota">Versione attuale: non raccolta.</p>')
+        parti.append('<p class="nota">%s</p>'
+                     % t_html(lingua, "html.h.meta_non_raccolta"))
     elif meta.esito.ok and isinstance(meta.esito.data, dict):
-        parti.append('<p style="margin:8px 0 0"><b>Versione attuale:</b> '
-                     '<span class="mono">%s</span> · requires_python '
-                     '<span class="mono">%s</span> · upload %s.</p>'
-                     % (_testo(meta.versione), _testo(meta.requires_python),
-                        _testo(data_solo(meta.upload))))
+        parti.append('<p style="margin:8px 0 0"><b>%s</b> %s</p>' % (
+            t_html(lingua, "html.h.meta_etichetta"),
+            t_html(lingua, "html.h.meta_valore",
+                   versione=_o_nd(meta.versione, lingua),
+                   python=_o_nd(meta.requires_python, lingua),
+                   upload=data_solo(meta.upload))))
     else:
-        parti.append('<p class="errore-riga" style="margin:8px 0 0">Versione attuale: non '
-                     'leggibile (HTTP %s)%s</p>'
-                     % (meta.esito.status, _esc(meta.esito.messaggio)))
+        parti.append('<p class="errore-riga" style="margin:8px 0 0">%s</p>'
+                     % t_html(lingua, "html.h.meta_errore", status=meta.esito.status,
+                              msg=meta.esito.messaggio or ""))
     if any(e.status == 429 for e in esiti):
         bordo = "ambra"
     elif any(not e.ok and e.status != 429 for e in esiti):
         bordo = "rosso"
     else:
         bordo = None
-    corpo = _card('PyPI — pacchetto <span class="mono">%s</span>' % _esc(config.PYPI_PACKAGE),
+    corpo = _card(t_html(lingua, "html.h.titolo_card",
+                         pacchetto=config.PYPI_PACKAGE),
                   "\n".join(parti), bordo)
     return (chiave, etichetta), corpo
 
 
-def _sez_i(data):
+def _sez_i(data, lingua):
     """I) Citazioni: tabella DOI/citazioni + nota autore; non indicizzato = neutro."""
     oa = data.openalex
     if oa is None:
-        return ("neutro", "non raccolta"), '<p class="nota">Raccolta non eseguita.</p>'
+        return (("neutro", t_html(lingua, "html.stato.non_raccolta")),
+                '<p class="nota">%s</p>' % t_html(lingua, "html.comune.non_eseguita"))
     esiti = []
     if oa.autore is not None and oa.autore.esito is not None:
         esiti.append(oa.autore.esito)
@@ -804,89 +888,109 @@ def _sez_i(data):
     for doi, nome, lav in oa.voci or []:
         if lav is None:
             righe.append([(_esc(doi), "mono dim"), (_esc(nome), None), ("—", "num"),
-                          (_badge("b-neutro", "non indicizzato"), "num")])
+                          (_badge("b-neutro",
+                                  t_html(lingua, "html.stato.non_indicizzato")),
+                           "num")])
             continue
         tutti_none = False
         esiti.append(lav.esito)
         if lav.trovato:
             titolo = _esc(_taglia(lav.titolo, 90)) or _esc(nome)
             righe.append([(_esc(doi), "mono dim"), (titolo, None),
-                          (_testo(lav.anno), "num"), (_testo(lav.citazioni), "num")])
+                          (_testo(lav.anno, lingua), "num"),
+                          (_testo(lav.citazioni, lingua), "num")])
         else:
             righe.append([(_esc(doi), "mono dim"), (_esc(nome), None), ("—", "num"),
-                          (_badge("b-err", "errore (HTTP %s)" % lav.esito.status), "num")])
+                          (_badge("b-err", t_html(
+                              lingua, "html.i.errore_http", status=lav.esito.status)),
+                           "num")])
     corpo = ""
     if oa.voci:
-        corpo += _tabella([("DOI Zenodo", None), ("Lavoro", None), ("Anno", "num"),
-                           ("Citazioni", "num")], righe)
+        corpo += _tabella([(t_html(lingua, "html.i.tabella.doi"), None),
+                           (t_html(lingua, "html.i.tabella.lavoro"), None),
+                           (t_html(lingua, "html.i.tabella.anno"), "num"),
+                           (t_html(lingua, "html.i.tabella.citazioni"), "num")], righe)
     if oa.autore is None:
-        nota = "Autore: non disponibile (raccolta non eseguita)."
+        nota = t_html(lingua, "html.i.autore_non_disponibile")
     elif oa.autore.esito.ok and oa.autore.trovato:
-        nota = ("Autore (ORCID %s): %s · lavori: %s · citazioni: %s."
-                % (config.ORCID, _testo(oa.autore.nome), _testo(oa.autore.lavori),
-                   _testo(oa.autore.citazioni)))
+        nota = t_html(lingua, "html.i.autore", orcid=config.ORCID,
+                      nome=_o_nd(oa.autore.nome, lingua),
+                      lavori=_o_nd(oa.autore.lavori, lingua),
+                      citazioni=_o_nd(oa.autore.citazioni, lingua))
     elif oa.autore.esito.ok:
-        nota = ("Profilo autore OpenAlex per l'ORCID %s: non ancora trovato "
-                "(nessun allarme: è normale per ORCID nuovi)." % config.ORCID)
+        nota = t_html(lingua, "html.i.autore_non_trovato", orcid=config.ORCID)
     else:
-        nota = ("Autore: non disponibile (HTTP %s)%s"
-                % (oa.autore.esito.status, _esc(oa.autore.esito.messaggio)))
-    corpo += '\n<p class="nota">%s</p>' % _esc(nota)
-    corpo += ('\n<div class="totale">Record indicizzati: %s su %s · citazioni complessive: '
-              '%s</div>' % (_esc(oa.trovati), _esc(len(config.ZENODO_RECORDS)),
-                            _esc(oa.citazioni_totali)))
-    chiave, etichetta = _stato_sezione(esiti, solo_404_neutro=True)
+        nota = t_html(lingua, "html.i.autore_errore",
+                      status=oa.autore.esito.status,
+                      msg=oa.autore.esito.messaggio or "")
+    corpo += '\n<p class="nota">%s</p>' % nota
+    corpo += ('\n<div class="totale">%s</div>' % t_html(
+        lingua, "html.i.totale",
+        trovati=oa.trovati if oa.trovati is not None else "",
+        totali=len(config.ZENODO_RECORDS),
+        citazioni=oa.citazioni_totali if oa.citazioni_totali is not None else ""))
+    chiave, etichetta = _stato_sezione(esiti, lingua, solo_404_neutro=True)
     if chiave == "ok" and oa.voci and tutti_none:
-        chiave, etichetta = "neutro", "non indicizzato"
+        chiave, etichetta = "neutro", t_html(lingua, "html.stato.non_indicizzato")
     return (chiave, etichetta), corpo
 
 
-def _cella_bus_factor(vista):
+def _cella_bus_factor(vista, lingua):
     esito = vista.esito
     bf = vista.bus_factor
     if esito is not None and not esito.ok:
-        return '<span class="errore-riga">non leggibile (HTTP %s)</span>' % esito.status
+        return t_html(lingua, "html.j.bus_errore", status=esito.status)
     if bf.n:
-        parziale = " (parziale, oltre 100)" if bf.parziale else ""
-        return ("%s contributor%s (%s, %.0f%%)"
-                % (_esc(bf.n), _esc(parziale), _testo(bf.top_login), bf.top_quota))
-    return "n/d (nessun contributor)"
+        parziale = (t_html(lingua, "html.j.bus_parziale")
+                    if bf.parziale else "")
+        plurale = "s" if lingua == "en" and bf.n != 1 else ""
+        return t_html(lingua, "html.j.bus", n=bf.n, plurale=plurale,
+                      parziale=parziale, top=_o_nd(bf.top_login, lingua),
+                      quota=bf.top_quota)
+    return t_html(lingua, "html.j.bus_nd")
 
 
-def _cella_frequenza(vista):
+def _cella_frequenza(vista, lingua):
     fq = vista.frequenza
     if fq.n >= 2:
-        return "%d release · media %.1f giorni" % (fq.n, fq.media_sec / 86400.0)
-    return "n/d (%d release)" % fq.n
+        return t_html(lingua, "html.j.frequenza", n=fq.n,
+                      media=fq.media_sec / 86400.0)
+    return t_html(lingua, "html.j.frequenza_nd", n=fq.n)
 
 
-def _cella_issue(vista):
+def _cella_issue(vista, lingua):
     ei = vista.esito_issue
     if ei is None or not (ei.ok and isinstance(ei.data, list)):
         stato = ei.status if ei is not None else -1
-        return '<span class="errore-riga">non leggibili (HTTP %s)</span>' % stato
+        return t_html(lingua, "html.j.issue_errore", status=stato)
     if not vista.totali:
-        return "n/d (nessuna issue)"
-    parziale = " (parziale, oltre 100)" if vista.parziale else ""
-    parti = ["%d totali (%d chiuse, closure ratio %.0f%%)%s"
-             % (vista.totali, vista.chiuse, vista.closure_ratio or 0.0, parziale)]
+        return t_html(lingua, "html.j.issue_nd")
+    parziale = (t_html(lingua, "html.j.bus_parziale")
+                if vista.parziale else "")
+    parti = [t_html(lingua, "html.j.issue", totali=vista.totali,
+                    chiuse=vista.chiuse, ratio=vista.closure_ratio or 0.0,
+                    parziale=parziale)]
     if vista.tempo_mediano_sec is not None:
-        parti.append("tempo mediano prima risposta: %s (campione %d issue)"
-                     % (_esc(fmt_durata(vista.tempo_mediano_sec)), vista.campione))
+        parti.append(t_html(lingua, "html.j.tempo",
+                            tempo=fmt_durata(vista.tempo_mediano_sec, lingua),
+                            campione=vista.campione))
     else:
-        parti.append("tempo mediano prima risposta: n/d (campione %d)" % vista.campione)
-    parti.append("senza risposta: %d su %d" % (vista.senza_risposta, vista.campione))
+        parti.append(t_html(lingua, "html.j.tempo_nd", campione=vista.campione))
+    parti.append(t_html(lingua, "html.j.senza", senza=vista.senza_risposta,
+                        campione=vista.campione))
     if vista.prima_num is not None:
-        parti.append("prima issue #%s del %s: «%s»"
-                     % (_testo(vista.prima_num), _testo(data_solo(vista.prima_data)),
-                        _testo(_taglia(vista.prima_titolo, 70))))
+        parti.append(t_html(lingua, "html.j.prima",
+                            num=_o_nd(vista.prima_num, lingua),
+                            data=data_solo(vista.prima_data),
+                            titolo=_o_nd(_taglia(vista.prima_titolo, 70), lingua)))
     return "<br>".join(parti)
 
 
-def _sez_j(data):
+def _sez_j(data, lingua):
     """J) CHAOSS-lite: tabella repo/bus factor/release/issue."""
     if data.chaoss is None:
-        return ("neutro", "non raccolta"), '<p class="nota">Raccolta non eseguita.</p>'
+        return (("neutro", t_html(lingua, "html.stato.non_raccolta")),
+                '<p class="nota">%s</p>' % t_html(lingua, "html.comune.non_eseguita"))
     esiti = []
     parziale = False
     righe = []
@@ -896,181 +1000,218 @@ def _sez_j(data):
         if vista.esito_issue is not None:
             esiti.append(vista.esito_issue)
         parziale = parziale or bool(vista.parziale) or bool(vista.bus_factor.parziale)
-        righe.append([(_esc(nome), "nome"), (_cella_bus_factor(vista), None),
-                      (_cella_frequenza(vista), "dim"), (_cella_issue(vista), "dim")])
-    corpo = _tabella([("Repo", None), ("Bus factor", None), ("Frequenza release", None),
-                      ("Issue", None)], righe)
-    corpo += ('\n<p class="nota">«Bus factor 1» significa: tutto il progetto si regge su '
-              'una persona sola. È il valore atteso per un laboratorio individuale; '
-              'nessun allarme.</p>')
-    return _stato_sezione(esiti, non_eseguita=not data.chaoss, parziale=parziale), corpo
+        righe.append([(_esc(nome), "nome"), (_cella_bus_factor(vista, lingua), None),
+                      (_cella_frequenza(vista, lingua), "dim"),
+                      (_cella_issue(vista, lingua), "dim")])
+    corpo = _tabella([(t_html(lingua, "html.j.tabella.repo"), None),
+                      (t_html(lingua, "html.j.tabella.bus_factor"), None),
+                      (t_html(lingua, "html.j.tabella.frequenza"), None),
+                      (t_html(lingua, "html.j.tabella.issue"), None)], righe)
+    corpo += ('\n<p class="nota">%s</p>' % t_html(lingua, "html.j.nota"))
+    return _stato_sezione(esiti, lingua, non_eseguita=not data.chaoss,
+                          parziale=parziale), corpo
 
 
-def _voce_hn(vista):
+def _voce_hn(vista, lingua):
     """Una voce di ricerca Hacker News (etichetta, hit, eventuale top)."""
     if not vista.esito.ok:
-        return ('<li><span class="mono">%s</span>: <span class="errore-riga">ricerca non '
-                'riuscita (HTTP %s)</span></li>'
-                % (_esc(vista.etichetta), vista.esito.status))
+        return ('<li><span class="mono">%s</span>: %s</li>'
+                % (_esc(vista.etichetta),
+                   t_html(lingua, "html.k.voce_errore", status=vista.esito.status)))
     if vista.nb_hits is None:
-        return ('<li><span class="mono">%s</span>: <span class="errore-riga">risposta '
-                'inattesa</span></li>' % _esc(vista.etichetta))
+        return ('<li><span class="mono">%s</span>: %s</li>'
+                % (_esc(vista.etichetta), t_html(lingua, "html.k.voce_inattesa")))
     voci = list(vista.voci or [])
     if not voci:
-        return ('<li><span class="mono">%s</span>: %d hit</li>'
-                % (_esc(vista.etichetta), vista.rilevanti))
+        return ('<li><span class="mono">%s</span>: %s</li>'
+                % (_esc(vista.etichetta), t_html(lingua, "html.k.voce_hit",
+                                                 n=vista.rilevanti)))
     prima = voci[0]
-    testo = ('<li><span class="mono">%s</span>: %d hit · top: «%s» (%s, %s punti, '
-             '%s commenti)</li>'
-             % (_esc(vista.etichetta), vista.rilevanti, _testo(_taglia(prima.titolo, 90)),
-                _testo(data_solo(prima.created_at)), _testo(prima.punti),
-                _testo(prima.commenti)))
-    return testo
+    return ('<li><span class="mono">%s</span>: %s</li>'
+            % (_esc(vista.etichetta), t_html(
+                lingua, "html.k.voce_top", n=vista.rilevanti,
+                titolo=_o_nd(_taglia(prima.titolo, 90), lingua),
+                data=data_solo(prima.created_at),
+                punti=_o_nd(prima.punti, lingua),
+                commenti=_o_nd(prima.commenti, lingua))))
 
 
-def _sez_k(data):
+def _sez_k(data, lingua):
     """K) Menzioni esterne: tre card (Hacker News, Ecosyste.ms, Internet Archive)."""
     esiti = []
     cards = []
 
     hn = data.hn
     if hn is None:
-        cards.append(_card('Hacker News <span class="mono dim">(hn.algolia.com)</span>',
-                           '<p class="nota">Non raccolto (raccolta non eseguita).</p>'))
+        cards.append(_card(
+            t_html(lingua, "html.k.hn_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.hn_url") + '</span>',
+            '<p class="nota">%s</p>' % t_html(lingua, "html.k.non_raccolto")))
     else:
         viste = list(hn.viste or [])
         url_vista = hn.url_vista
         n_ricerche = len(viste) + (1 if url_vista is not None else 0)
-        corpo = ('<p style="margin:0">%d ricerche (%d termini + link ai repo) · hit '
-                 'rilevanti dopo precisione e dedup: <b>%s</b>.</p>'
-                 % (n_ricerche, len(viste), _esc(hn.dedup_totali)))
+        corpo = ('<p style="margin:0">%s</p>' % t_html(
+            lingua, "html.k.hn_riepilogo", n=n_ricerche, termini=len(viste),
+            rilevanti=_o_nd(hn.dedup_totali, lingua)))
         lis = []
         for vista in viste:
             esiti.append(vista.esito)
-            lis.append(_voce_hn(vista))
+            lis.append(_voce_hn(vista, lingua))
         if url_vista is not None:
             esiti.append(url_vista.esito)
-            lis.append(_voce_hn(url_vista))
+            lis.append(_voce_hn(url_vista, lingua))
         if lis:
             corpo += '<ul class="lista">%s</ul>' % "".join(lis)
         if not hn.dedup_totali:
-            corpo += ('<p class="nota">Nessuna menzione trovata: atteso per un laboratorio '
-                      'nuovo; nessuna azione.</p>')
-        cards.append(_card('Hacker News <span class="mono dim">(hn.algolia.com)</span>',
-                           corpo))
+            corpo += ('<p class="nota">%s</p>'
+                      % t_html(lingua, "html.k.hn_nessuna"))
+        cards.append(_card(
+            t_html(lingua, "html.k.hn_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.hn_url") + '</span>',
+            corpo))
 
     eco = data.ecosystems
     if eco is None:
-        cards.append(_card('Ecosyste.ms <span class="mono dim">(repos.ecosyste.ms, '
-                           'packages.ecosyste.ms)</span>',
-                           '<p class="nota">Non raccolto (raccolta non eseguita).</p>'))
+        cards.append(_card(
+            t_html(lingua, "html.k.eco_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.eco_url") + '</span>',
+            '<p class="nota">%s</p>' % t_html(lingua, "html.k.non_raccolto")))
     else:
         lis = []
         for nome, vista in eco.repos or []:
             if vista is None:
                 esiti.append(None)
-                lis.append('<li><span class="mono">%s</span>: <span class="errore-riga">'
-                           'errore (nessuna vista)</span></li>' % _esc(nome))
+                lis.append('<li><span class="mono">%s</span>: %s</li>'
+                           % (_esc(nome), t_html(lingua,
+                                                 "html.k.eco_errore_vista")))
                 continue
             esiti.append(vista.esito)
             if not vista.esito.ok:
                 if vista.esito.status == 404:
-                    lis.append('<li><span class="mono">%s</span>: <span class="badge '
-                               'b-neutro">non indicizzato (404)</span> — informativo, non è '
-                               'un errore.</li>' % _esc(nome))
+                    lis.append('<li><span class="mono">%s</span>: %s%s</li>'
+                               % (_esc(nome),
+                                  t_html(lingua, "html.k.eco_non_indicizzato"),
+                                  t_html(lingua, "html.k.eco_informativo")))
                 else:
-                    lis.append('<li><span class="mono">%s</span>: <span class="errore-riga">'
-                               'errore HTTP %s%s</span></li>'
-                               % (_esc(nome), vista.esito.status, _esc(vista.esito.messaggio)))
+                    lis.append('<li><span class="mono">%s</span>: %s</li>'
+                               % (_esc(nome), t_html(
+                                   lingua, "html.k.eco_errore",
+                                   status=vista.esito.status,
+                                   msg=vista.esito.messaggio or "")))
                 continue
-            lis.append('<li><span class="mono">%s</span>: %s stelle · %s fork · %s issue · '
-                       'licenza %s · sinc. %s</li>'
-                       % (_esc(nome), _testo(vista.stelle), _testo(vista.fork),
-                          _testo(vista.issue_aperte), _testo(vista.licenza),
-                          _testo(data_solo(vista.sincronizzato))))
+            lis.append('<li><span class="mono">%s</span>: %s</li>'
+                       % (_esc(nome), t_html(
+                           lingua, "html.k.eco_repo",
+                           stelle=_o_nd(vista.stelle, lingua),
+                           fork=_o_nd(vista.fork, lingua),
+                           issue=_o_nd(vista.issue_aperte, lingua),
+                           licenza=_o_nd(vista.licenza, lingua),
+                           data=_o_nd(data_solo(vista.sincronizzato), lingua))))
         p = eco.pacchetto
         if p is not None:
             esiti.append(p.esito)
+            nome_pkg = _o_nd(p.nome or config.PYPI_PACKAGE, lingua)
             if p.esito.ok:
-                versione = ("v" + p.ultima_versione) if p.ultima_versione else "n/d"
-                lis.append('<li>Pacchetto <span class="mono">%s</span> (%s): %s del %s · '
-                           '%s versioni · dipendenti: %s pacchetti / %s repo</li>'
-                           % (_esc(p.nome or config.PYPI_PACKAGE),
-                              _esc(config.ECOSYSTEMS_REGISTRY), _esc(versione),
-                              _testo(data_solo(p.ultima_data)), _testo(p.versioni),
-                              _testo(p.dipendenti_pacchetti), _testo(p.dipendenti_repo)))
+                versione = (("v" + p.ultima_versione) if p.ultima_versione
+                            else _nd(lingua))
+                lis.append('<li>%s</li>' % t_html(
+                    lingua, "html.k.pacchetto", nome=nome_pkg,
+                    registro=config.ECOSYSTEMS_REGISTRY, versione=versione,
+                    data=_o_nd(data_solo(p.ultima_data), lingua),
+                    versioni=_o_nd(p.versioni, lingua),
+                    pacchetti=_o_nd(p.dipendenti_pacchetti, lingua),
+                    repo=_o_nd(p.dipendenti_repo, lingua)))
             elif p.esito.status == 404:
-                lis.append('<li>Pacchetto <span class="mono">%s</span> (%s): <span '
-                           'class="badge b-neutro">non indicizzato (404)</span> — '
-                           'informativo.</li>'
-                           % (_esc(p.nome or config.PYPI_PACKAGE),
-                              _esc(config.ECOSYSTEMS_REGISTRY)))
+                lis.append('<li>%s</li>' % t_html(
+                    lingua, "html.k.pacchetto_404", nome=nome_pkg,
+                    registro=config.ECOSYSTEMS_REGISTRY))
             else:
-                lis.append('<li>Pacchetto <span class="mono">%s</span> (%s): <span '
-                           'class="errore-riga">errore HTTP %s%s</span></li>'
-                           % (_esc(p.nome or config.PYPI_PACKAGE),
-                              _esc(config.ECOSYSTEMS_REGISTRY), p.esito.status,
-                              _esc(p.esito.messaggio)))
-        corpo = ('<ul class="lista">%s</ul>' % "".join(lis)) if lis else \
-            '<p class="nota">Nessun repo in raccolta.</p>'
-        cards.append(_card('Ecosyste.ms <span class="mono dim">(repos.ecosyste.ms, '
-                           'packages.ecosyste.ms)</span>', corpo))
+                lis.append('<li>%s</li>' % t_html(
+                    lingua, "html.k.pacchetto_errore", nome=nome_pkg,
+                    registro=config.ECOSYSTEMS_REGISTRY, status=p.esito.status,
+                    msg=p.esito.messaggio or ""))
+        corpo = (('<ul class="lista">%s</ul>' % "".join(lis)) if lis else
+                 '<p class="nota">%s</p>' % t_html(lingua, "html.k.nessun_repo"))
+        cards.append(_card(
+            t_html(lingua, "html.k.eco_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.eco_url") + '</span>',
+            corpo))
 
     arch = data.archive
     if arch is None:
-        cards.append(_card('Internet Archive <span class="mono dim">(archive.org)</span>',
-                           '<p class="nota">Non raccolto (raccolta non eseguita).</p>'))
+        cards.append(_card(
+            t_html(lingua, "html.k.ia_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.ia_url") + '</span>',
+            '<p class="nota">%s</p>' % t_html(lingua, "html.k.non_raccolto")))
     else:
         lis = []
         for vista in arch.viste or []:
             esiti.append(vista.esito)
             if not vista.esito.ok:
-                lis.append('<li><span class="mono">%s</span>: <span class="errore-riga">'
-                           'ricerca non riuscita (HTTP %s)</span></li>'
-                           % (_esc(vista.etichetta), vista.esito.status))
+                lis.append('<li><span class="mono">%s</span>: %s</li>'
+                           % (_esc(vista.etichetta), t_html(
+                               lingua, "html.k.ia_errore", status=vista.esito.status)))
                 continue
             if vista.num_found is None:
-                lis.append('<li><span class="mono">%s</span>: risposta inattesa</li>'
-                           % _esc(vista.etichetta))
+                lis.append('<li><span class="mono">%s</span>: %s</li>'
+                           % (_esc(vista.etichetta),
+                              t_html(lingua, "html.k.ia_inattesa")))
                 continue
             items = list(vista.items or [])
             if not items:
-                lis.append('<li><span class="mono">%s</span>: %d item</li>'
-                           % (_esc(vista.etichetta), vista.num_found))
+                lis.append('<li><span class="mono">%s</span>: %s</li>'
+                           % (_esc(vista.etichetta), t_html(
+                               lingua, "html.k.ia_item", n=vista.num_found)))
                 continue
             prima = items[0]
-            lis.append('<li><span class="mono">%s</span>: %d item · top: «%s» (%s)</li>'
-                       % (_esc(vista.etichetta), vista.num_found,
-                          _testo(_taglia(prima.titolo, 90)),
-                          _testo(data_solo(prima.data))))
-        corpo = ('<ul class="lista">%s</ul>' % "".join(lis)) if lis else \
-            '<p class="nota">Nessuna query in raccolta.</p>'
-        corpo += ('<p class="nota">I risultati Internet Archive sono match full-text '
-                  '(non esatto): molti item possono essere contenuti estranei al progetto.'
-                  '</p>')
-        cards.append(_card('Internet Archive <span class="mono dim">(archive.org)</span>',
-                           corpo))
+            lis.append('<li><span class="mono">%s</span>: %s</li>'
+                       % (_esc(vista.etichetta), t_html(
+                           lingua, "html.k.ia_top", n=vista.num_found,
+                           titolo=_o_nd(_taglia(prima.titolo, 90), lingua),
+                           data=_o_nd(data_solo(prima.data), lingua))))
+        corpo = (('<ul class="lista">%s</ul>' % "".join(lis)) if lis else
+                 '<p class="nota">%s</p>' % t_html(lingua, "html.k.nessuna_query"))
+        corpo += ('<p class="nota">%s</p>' % t_html(lingua, "html.k.ia_nota"))
+        cards.append(_card(
+            t_html(lingua, "html.k.ia_titolo")
+            + ' <span class="mono dim">' + t_html(lingua, "html.k.ia_url") + '</span>',
+            corpo))
 
     non_eseguita = hn is None and eco is None and arch is None
-    return _stato_sezione(esiti, non_eseguita=non_eseguita,
+    return _stato_sezione(esiti, lingua, non_eseguita=non_eseguita,
                           solo_404_neutro=True), "\n".join(cards)
 
 
 # ---------------------------------------------------------------- composizione
 
 _SEZIONI = [
-    ("A", "a", "Traffico repo"),
-    ("B", "b", "Sottomissioni"),
-    ("C", "c", "Menzioni GitHub"),
-    ("D", "d", "CI / Actions"),
-    ("E", "e", "Notifiche"),
-    ("F", "f", "Sintesi"),
-    ("G", "g", "Zenodo"),
-    ("H", "h", "PyPI"),
-    ("I", "i", "Citazioni"),
-    ("J", "j", "CHAOSS-lite"),
-    ("K", "k", "Menzioni esterne"),
+    ("A", "a", "html.sezione.a.indice"),
+    ("B", "b", "html.sezione.b.indice"),
+    ("C", "c", "html.sezione.c.indice"),
+    ("D", "d", "html.sezione.d.indice"),
+    ("E", "e", "html.sezione.e.indice"),
+    ("F", "f", "html.sezione.f.indice"),
+    ("G", "g", "html.sezione.g.indice"),
+    ("H", "h", "html.sezione.h.indice"),
+    ("I", "i", "html.sezione.i.indice"),
+    ("J", "j", "html.sezione.j.indice"),
+    ("K", "k", "html.sezione.k.indice"),
 ]
+
+_CHIAVI_TITOLO = {
+    "a": "html.sezione.a.titolo",
+    "b": "html.sezione.b.titolo",
+    "c": "html.sezione.c.titolo",
+    "d": "html.sezione.d.titolo",
+    "e": "html.sezione.e.titolo",
+    "f": "html.sezione.f.titolo",
+    "g": "html.sezione.g.titolo",
+    "h": "html.sezione.h.titolo",
+    "i": "html.sezione.i.titolo",
+    "j": "html.sezione.j.titolo",
+    "k": "html.sezione.k.titolo",
+}
 
 _FUNZIONI_SEZIONE = {
     "a": _sez_a, "b": _sez_b, "c": _sez_c, "d": _sez_d, "e": _sez_e, "f": _sez_f,
@@ -1078,28 +1219,12 @@ _FUNZIONI_SEZIONE = {
 }
 
 
-def _titolo_sezione(identificatore, data):
+def _titolo_sezione(identificatore, data, lingua):
     if identificatore == "a":
-        return "Traffico repo — %d progetti" % len(data.repos)
-    if identificatore == "b":
-        return "Sottomissioni — JOSS, pyOpenSci"
-    if identificatore == "c":
-        return "Menzioni GitHub — search API"
-    if identificatore == "d":
-        return "CI / Actions — ultimi 2 run per workflow"
-    if identificatore == "e":
-        return "Notifiche GitHub"
-    if identificatore == "f":
-        return "Sintesi"
-    if identificatore == "g":
-        return "Zenodo — record pubblici"
+        return t_html(lingua, _CHIAVI_TITOLO["a"], n=len(data.repos))
     if identificatore == "h":
-        return "PyPI — pacchetto %s" % config.PYPI_PACKAGE
-    if identificatore == "i":
-        return "Citazioni — OpenAlex"
-    if identificatore == "j":
-        return "CHAOSS-lite — bus factor, release, tempi issue"
-    return "Menzioni esterne — Hacker News, Ecosyste.ms, Internet Archive"
+        return t_html(lingua, _CHIAVI_TITOLO["h"], pacchetto=config.PYPI_PACKAGE)
+    return t_html(lingua, _CHIAVI_TITOLO[identificatore])
 
 
 def _sezione(lettera, identificatore, titolo, stato, corpo):
@@ -1107,74 +1232,82 @@ def _sezione(lettera, identificatore, titolo, stato, corpo):
     return ('<section class="sez" id="%s">\n<header>\n'
             '<span class="lettera">%s</span>\n<h2>%s</h2>\n'
             '<span class="stato">%s</span>\n</header>\n%s\n</section>'
-            % (identificatore, _esc(lettera), _esc(titolo),
+            % (identificatore, _esc(lettera), titolo,
                _badge("b-" + chiave, etichetta), corpo))
 
 
-def _indice(sezioni):
+def _indice(sezioni, lingua):
     voci = []
     for lettera, identificatore, _titolo, titolo_indice, chiave, _etichetta, _corpo in sezioni:
         voci.append('<li><a href="#%s">%s%s</a></li>'
                     % (identificatore, _pallino(chiave),
-                       _esc(lettera + " · " + titolo_indice)))
-    return ('<nav class="indice">\n<h2>Indice — clicca una sezione</h2>\n<ul>\n%s\n</ul>\n'
-            '</nav>' % "\n".join(voci))
+                       lettera + " · " + titolo_indice))
+    return ('<nav class="indice">\n<h2>%s</h2>\n<ul>\n%s\n</ul>\n'
+            '</nav>' % (t_html(lingua, "html.indice.titolo"), "\n".join(voci)))
 
 
-def _footer(data, path):
+def _footer(data, path, lingua):
     cont = data.contatori
     if cont is not None:
-        rate = "%s residui su %s" % (cont.rate_remaining, cont.rate_limit)
+        remaining = cont.rate_remaining
+        limit = cont.rate_limit
         chiamate = cont.chiamate
     else:
-        rate = "n/d"
-        chiamate = "n/d"
-    righe = ['<div class="riga">Rate limit GitHub (ultima chiamata): %s · Chiamate HTTP '
-             'totali: %s (incluse le ripetizioni da retry)</div>' % (_esc(rate), _esc(chiamate))]
+        remaining = limit = chiamate = _nd(lingua)
+    righe = ['<div class="riga">%s</div>' % t_html(
+        lingua, "html.footer.rate", remaining=remaining, limit=limit,
+        chiamate=chiamate)]
     if path:
         testo_path = str(path)
         if testo_path.lower().endswith(".html"):
-            righe.append('<div class="riga">Copia testuale salvata in: <span class="mono">'
-                         '%s</span></div>' % _esc(testo_path[:-5] + ".txt"))
-    righe.append('<div class="firma">Report generato localmente · sola lettura · nessuna '
-                 'credenziale mostrata · N47Lens %s</div>' % _esc(_VERSIONE))
+            righe.append('<div class="riga">%s</div>' % t_html(
+                lingua, "html.footer.copia", percorso=testo_path[:-5] + ".txt"))
+    righe.append('<div class="firma">%s</div>' % t_html(
+        lingua, "html.footer.firma", versione=_VERSIONE))
     return '<footer>\n%s\n</footer>' % "\n".join(righe)
 
 
 def _head(titolo):
     return ('<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>%s</title>\n%s\n<style>\n%s\n</style>\n</head>'
-            % (_esc(titolo), _FONTS, _CSS))
+            '<title>%s</title>\n<style>\n%s\n</style>\n</head>'
+            % (_esc(titolo), _CSS))
 
 
-def costruisci_html(data, path=None):
-    """Pagina HTML completa (pura): data -> stessa stringa; path solo per la riga .txt."""
+def costruisci_html(data, path=None, lingua=None):
+    """Pagina HTML completa (pura): data -> stessa stringa; path solo per la riga .txt.
+
+    `lingua=None` usa `config.REPORT_LANGUAGE` (default `en`); il codice
+    effettivo finisce in `<html lang="...">` e sceglie il catalogo HTML.
+    """
+    lingua = lingua_valida(config.REPORT_LANGUAGE if lingua is None else lingua)
     calcolate = []
-    for lettera, identificatore, titolo_indice in _SEZIONI:
-        stato, corpo = _FUNZIONI_SEZIONE[identificatore](data)
+    for lettera, identificatore, chiave_indice in _SEZIONI:
+        stato, corpo = _FUNZIONI_SEZIONE[identificatore](data, lingua)
         chiave, etichetta = stato
         calcolate.append((lettera, identificatore,
-                          _titolo_sezione(identificatore, data), titolo_indice,
+                          _titolo_sezione(identificatore, data, lingua),
+                          t_html(lingua, chiave_indice),
                           chiave, etichetta, corpo))
-    indice = _indice(calcolate)
+    indice = _indice(calcolate, lingua)
     corpo_sezioni = "\n".join(
         _sezione(lettera, identificatore, titolo, (chiave, etichetta), corpo)
         for lettera, identificatore, titolo, _ti, chiave, etichetta, corpo in calcolate)
-    avvio = data.avvio.strftime("%Y-%m-%d %H:%M") if data.avvio is not None else "n/d"
+    avvio = (data.avvio.strftime("%Y-%m-%d %H:%M") if data.avvio is not None
+             else _nd(lingua))
     return "\n".join([
         "<!doctype html>",
-        '<html lang="it">',
-        _head("N47Lens — Report del %s" % avvio),
+        '<html lang="%s">' % lingua,
+        _head(t_html(lingua, "html.head.titolo", data=avvio)),
         "<body>",
-        _header(),
+        _header(lingua),
         "<main>",
-        _hero(data),
-        _riquadro_azioni(data.azioni),
-        _kpi_testa(data),
+        _hero(data, lingua),
+        _riquadro_azioni(data.azioni, lingua),
+        _kpi_testa(data, lingua),
         indice,
         corpo_sezioni,
-        _footer(data, path),
+        _footer(data, path, lingua),
         "</main>",
         "</body>",
         "</html>",
@@ -1182,9 +1315,9 @@ def costruisci_html(data, path=None):
     ])
 
 
-def render_html(data, path):
+def render_html(data, path, lingua=None):
     """Scrive la pagina su path (utf-8, newline LF) e ritorna la stringa scritta."""
-    testo = costruisci_html(data, path)
+    testo = costruisci_html(data, path, lingua)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(testo)
     return testo

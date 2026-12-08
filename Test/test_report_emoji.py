@@ -4,7 +4,8 @@
 Difetto origine: su console Windows cp1252, `report.sezione_b` -> `Writer.p` ->
 `print` sollevava `UnicodeEncodeError` su `\\U0001f44b` (👋) nei commenti JOSS.
 Il monolite Archivio\\PublishMonitor_v3_20260916.py non crashava perche' riconfigurava sys.stdout
-in utf-8 con errors="replace" (righe 17-20); `report` replica ora quel blocco.
+in utf-8 con errors="replace" (righe 17-20); dalla 0.2.0 quel blocco vive in
+`cli.main` (C10) e il test lo applica esplicitamente con `cli._reconfigura_stdout()`.
 
 Il render qui sotto stampa su stdout REALE (niente redirect: StringIO non
 riprodurrebbe il difetto) e verifica che la riga con 👋 compaia nel file utf-8.
@@ -21,7 +22,7 @@ SCRIPT = os.path.join(os.path.dirname(QUI), "Script")
 if SCRIPT not in sys.path:
     sys.path.insert(0, SCRIPT)
 
-from n47lens import report
+from n47lens import cli, report
 from n47lens.github_api import Esito, SottomissioneVista
 
 COMMENTO_EMOJI = "Grazie per il riscontro 👋 a presto!"
@@ -49,12 +50,13 @@ def _data_con_emoji():
 
 def test_render_emoji_senza_crash():
     """render su Writer temporaneo: nessuna eccezione e 👋 presente nel file."""
+    cli._reconfigura_stdout()
     data = _data_con_emoji()
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "report.txt")
         writer = report.Writer(path)
         try:
-            report.render(data, writer)
+            report.render(data, writer, lingua="it")
         finally:
             writer.close()
         with open(path, "r", encoding="utf-8") as f:

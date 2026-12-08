@@ -56,9 +56,10 @@ def _con_retry(client, url):
     return esito, False
 
 
-def recenti(client):
+def recenti(client, package=None):
     """Statistiche 'recent': ultimo giorno, settimana, mese."""
-    url = config.PYPISTATS_API + "/" + config.PYPI_PACKAGE + "/recent"
+    pacchetto = package or config.PYPI_PACKAGE
+    url = config.PYPISTATS_API + "/" + pacchetto + "/recent"
     esito, retry = _con_retry(client, url)
     vista = PypiRecentVista(esito, retry_avvenuto=retry)
     if esito.ok and isinstance(esito.data, dict):
@@ -69,9 +70,10 @@ def recenti(client):
     return vista
 
 
-def complessivo(client):
+def complessivo(client, package=None):
     """Totale complessivo (mirror esclusi): somma dei download e intervallo date."""
-    url = config.PYPISTATS_API + "/" + config.PYPI_PACKAGE + "/overall?mirrors=false"
+    pacchetto = package or config.PYPI_PACKAGE
+    url = config.PYPISTATS_API + "/" + pacchetto + "/overall?mirrors=false"
     esito, retry = _con_retry(client, url)
     vista = PypiOverallVista(esito, retry_avvenuto=retry)
     if esito.ok and isinstance(esito.data, dict):
@@ -87,9 +89,10 @@ def complessivo(client):
     return vista
 
 
-def metadati(client):
+def metadati(client, package=None):
     """Metadati del pacchetto dal JSON di pypi.org: versione, requires_python, data upload."""
-    url = config.PYPI_API + "/" + config.PYPI_PACKAGE + "/json"
+    pacchetto = package or config.PYPI_PACKAGE
+    url = config.PYPI_API + "/" + pacchetto + "/json"
     esito = client.get(url, non_github=True)
     vista = PypiMetaVista(esito)
     if esito.ok and isinstance(esito.data, dict):

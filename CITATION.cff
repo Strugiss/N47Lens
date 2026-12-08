@@ -13,9 +13,9 @@ authors:
   - family-names: Tulli
     given-names: Alessandro
     orcid: "https://orcid.org/0009-0008-9201-6080"
-version: 0.1.0
-doi: 10.5281/zenodo.24845728
-date-released: "2026-12-04"
+version: 0.2.0
+doi: 10.5281/zenodo.24845727
+date-released: "2026-12-08"
 license: MIT
 repository-code: "https://github.com/Strugiss/N47Lens"
 url: "https://strugiss.github.io/N47Lens/"

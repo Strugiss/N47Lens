@@ -19,10 +19,15 @@ from types import SimpleNamespace
 
 from . import __version__
 from . import (archive_api, config, core, ecosystems_api, github_api, hn_api,
-               openalex_api, pypi_api, report, report_html, zenodo_api)
+               openalex_api, pypi_api, report, runner, zenodo_api)
 
 
-def raccogli(env, client):
+def _step(on_step, nome):
+    if on_step is not None:
+        on_step(nome)
+
+
+def raccogli(env, client, on_step=None):
     """Raccolta completa (nessuna stampa): viste A-J + azioni + statistiche + meta."""
     avvio = datetime.datetime.now()
     contatori = client.contatori
@@ -37,92 +42,124 @@ def raccogli(env, client):
         "notifiche_unread": 0,
     }
 
+    _step(on_step, "A")
     repos = []
     release_date = {}
-    for nome in config.REPOS:
-        full = config.repo_full(nome)
-        ana = github_api.anagrafica(client, full)
-        iss = github_api.issue_aperte(client, full)
-        rel = github_api.release(client, full)
-        vis = github_api.traffico(client, full, "views")
-        clo = github_api.traffico(client, full, "clones")
-        com = github_api.ultimo_commit(client, full)
-        repos.append(report.RepoTrafficoVista(nome, ana, iss, rel, vis, clo, com))
-        if ana.esito.ok and isinstance(ana.esito.data, dict):
-            statistiche["stelle"] += ana.stelle or 0
-            statistiche["fork"] += ana.fork or 0
-        if iss.esito.ok and isinstance(iss.esito.data, list):
-            statistiche["issue_aperte"] += iss.n_issue
-            statistiche["pr_aperte"] += iss.n_pr
-        if rel.esito.ok and isinstance(rel.esito.data, list):
-            statistiche["download"] += rel.download_totali
-            release_date[nome] = rel.date
+    for gruppo in config.GITHUB_GROUPS:
+        owner = gruppo["owner"]
+        for nome in gruppo["repos"]:
+            full = "%s/%s" % (owner, nome)
+            ana = github_api.anagrafica(client, full)
+            iss = github_api.issue_aperte(client, full)
+            rel = github_api.release(client, full)
+            vis = github_api.traffico(client, full, "views")
+            clo = github_api.traffico(client, full, "clones")
+            com = github_api.ultimo_commit(client, full)
+            repos.append(report.RepoTrafficoVista(
+                nome, ana, iss, rel, vis, clo, com, owner=owner))
+            if ana.esito.ok and isinstance(ana.esito.data, dict):
+                statistiche["stelle"] += ana.stelle or 0
+                statistiche["fork"] += ana.fork or 0
+            if iss.esito.ok and isinstance(iss.esito.data, list):
+                statistiche["issue_aperte"] += iss.n_issue
+                statistiche["pr_aperte"] += iss.n_pr
+            if rel.esito.ok and isinstance(rel.esito.data, list):
+                statistiche["download"] += rel.download_totali
+                release_date[full] = rel.date
 
+    _step(on_step, "B")
     sottomissioni = []
     for nome, org, repo, num, soglia in config.CASI_SOTTOMISSIONE:
         vista = github_api.sottomissione(client, (nome, org, repo, num, soglia))
         sottomissioni.append(report.SottomissioneCasoVista(nome, org, repo, num, soglia, vista))
         ec = vista.esito_commenti
         if ec is not None and ec.ok and isinstance(ec.data, list) and vista.nuovi:
-            azioni.append("%s #%d: %d commenti nuovi dopo il %s" % (nome, num, vista.nuovi, soglia))
+            azioni.append(report.Azione("commenti_nuovi", {
+                "nome": nome, "num": num, "nuovi": vista.nuovi, "soglia": soglia}))
 
-    menzioni = [github_api.menzioni(client, termine) for termine in config.TERMINI_MENZIONI]
+    _step(on_step, "C")
+    menzioni = [github_api.menzioni(client, termine, config.OWNERS)
+                for termine in config.TERMINI_MENZIONI]
 
+    _step(on_step, "D")
     ci = []
     fallimenti = []
-    for nome in config.REPOS:
-        full = config.repo_full(nome)
-        flusso = []
-        for wv in github_api.workflow(client, full):
-            wc = SimpleNamespace(vista=wv, runs=[])
-            flusso.append(wc)
-            if wv.nome is None and not wv.esito.ok:
-                continue
-            runs = github_api.run_recenti(client, full, wv.id, 2)
-            if not runs or not runs[0].esito.ok:
-                wc.runs = [SimpleNamespace(vista=rv, jobs=[]) for rv in runs]
-                continue
-            for rv in runs:
-                runc = SimpleNamespace(vista=rv, jobs=[])
-                if rv.conclusione == "failure":
-                    fallimenti.append("%s#%s" % (nome, rv.numero))
-                    jobs = github_api.job_falliti(client, full, rv.id)
-                    if jobs and not jobs[0].esito.ok:
-                        runc.jobs = [SimpleNamespace(vista=jv, log=None) for jv in jobs]
-                    else:
-                        for jv in jobs[:2]:
-                            runc.jobs.append(SimpleNamespace(
-                                vista=jv, log=github_api.log_job(client, full, jv.id)))
-                wc.runs.append(runc)
-        ci.append(SimpleNamespace(nome=nome, workflows=flusso))
+    for gruppo in config.GITHUB_GROUPS:
+        owner = gruppo["owner"]
+        for nome in gruppo["repos"]:
+            full = "%s/%s" % (owner, nome)
+            flusso = []
+            for wv in github_api.workflow(client, full):
+                wc = SimpleNamespace(vista=wv, runs=[])
+                flusso.append(wc)
+                if wv.nome is None and not wv.esito.ok:
+                    continue
+                runs = github_api.run_recenti(client, full, wv.id, 2)
+                if not runs or not runs[0].esito.ok:
+                    wc.runs = [SimpleNamespace(vista=rv, jobs=[]) for rv in runs]
+                    continue
+                for rv in runs:
+                    runc = SimpleNamespace(vista=rv, jobs=[])
+                    if rv.conclusione == "failure":
+                        fallimenti.append("%s#%s" % (nome, rv.numero))
+                        jobs = github_api.job_falliti(client, full, rv.id)
+                        if jobs and not jobs[0].esito.ok:
+                            runc.jobs = [SimpleNamespace(vista=jv, log=None) for jv in jobs]
+                        else:
+                            for jv in jobs[:2]:
+                                runc.jobs.append(SimpleNamespace(
+                                    vista=jv, log=github_api.log_job(client, full, jv.id)))
+                    wc.runs.append(runc)
+            ci.append(SimpleNamespace(nome=nome, workflows=flusso))
     if fallimenti:
-        azioni.append("CI: %d run falliti (%s)" % (len(fallimenti), ", ".join(fallimenti[:6])))
+        azioni.append(report.Azione("ci_falliti", {
+            "n": len(fallimenti), "lista": ", ".join(fallimenti[:6])}))
 
+    _step(on_step, "E")
     notifiche = github_api.notifiche(client, env.get("GH_NOTIF_TOKEN"))
     esito_notifiche = notifiche.esito_accesso
     if esito_notifiche == "assente":
-        azioni.append("GH_NOTIF_TOKEN mancante nel .env")
+        azioni.append(report.Azione("notif_token_mancante"))
     elif notifiche.esito is not None and notifiche.esito.status in (401, 403):
-        azioni.append("Notifiche: GH_NOTIF_TOKEN non accessibile (HTTP %d)" % notifiche.esito.status)
+        azioni.append(report.Azione("notifiche_non_accessibili", {
+            "status": notifiche.esito.status}))
     if esito_notifiche == "OK":
         statistiche["notifiche_totali"] = notifiche.totale
         statistiche["notifiche_unread"] = notifiche.non_lette
         if notifiche.non_lette:
-            azioni.append("Notifiche non lette: %d" % notifiche.non_lette)
+            azioni.append(report.Azione("notifiche_non_lette", {
+                "n": notifiche.non_lette}))
 
+    _step(on_step, "G")
     zenodo = zenodo_api.raccogli(client)
-    pypi_recenti = pypi_api.recenti(client)
-    pypi_complessivo = pypi_api.complessivo(client)
-    pypi_meta = pypi_api.metadati(client)
+    _step(on_step, "H")
+    pypi_blocchi = []
+    for pacchetto in config.PYPI_PACKAGES:
+        pypi_blocchi.append(report.PypiBlocco(
+            pacchetto,
+            pypi_api.recenti(client, pacchetto),
+            pypi_api.complessivo(client, pacchetto),
+            pypi_api.metadati(client, pacchetto)))
+    pypi_recenti = pypi_blocchi[0].recenti if pypi_blocchi else None
+    pypi_complessivo = pypi_blocchi[0].complessivo if pypi_blocchi else None
+    pypi_meta = pypi_blocchi[0].meta if pypi_blocchi else None
+    _step(on_step, "I")
     openalex = openalex_api.raccogli(client)
 
-    chaoss = [(nome, github_api.chaoss(client, config.repo_full(nome), release_date.get(nome) or []))
-              for nome in config.REPOS]
+    _step(on_step, "J")
+    chaoss = []
+    for gruppo in config.GITHUB_GROUPS:
+        for nome in gruppo["repos"]:
+            full = "%s/%s" % (gruppo["owner"], nome)
+            chaoss.append((nome, github_api.chaoss(
+                client, full, release_date.get(full) or [])))
 
-    hn = hn_api.raccogli(client, config.TERMINI_MENZIONI, config.OWNER)
+    tutti_repo = ["%s/%s" % (g["owner"], r)
+                  for g in config.GITHUB_GROUPS for r in g["repos"]]
+    _step(on_step, "K")
+    hn = hn_api.raccogli(client, config.TERMINI_MENZIONI, config.OWNERS[0])
     ecosystems = ecosystems_api.raccogli(
-        client, [config.repo_full(nome) for nome in config.REPOS],
-        config.ECOSYSTEMS_REGISTRY, config.PYPI_PACKAGE)
+        client, tutti_repo, config.ECOSYSTEMS_REGISTRY, config.PYPI_PACKAGE)
     archive = archive_api.raccogli(client, config.ARCHIVE_QUERIES)
 
     token = getattr(client, "token", None) or ""
@@ -139,6 +176,7 @@ def raccogli(env, client):
         pypi_recenti=pypi_recenti,
         pypi_complessivo=pypi_complessivo,
         pypi_meta=pypi_meta,
+        pypi=pypi_blocchi,
         openalex=openalex,
         chaoss=chaoss,
         hn=hn,
@@ -169,12 +207,31 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _reconfigura_stdout():
+    """Riconfigura stdout in utf-8 (console Windows cp1252), senza errori fatali.
+
+    Ex side effect all'import di `report.py` (C10): serve solo all'esecuzione
+    reale, quindi vive qui; i test possono richiamarlo esplicitamente.
+    """
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is None:
+        return
+    try:
+        reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+
 def main(argv=None):
     """Entry point: config -> env -> client -> Writer -> raccogli + render.
 
     Returns 0 on success, 1 when GITHUB_TOKEN is missing, 2 when the
     configuration file is invalid.
     """
+    _reconfigura_stdout()
+    if argv and argv[0] == "gui":
+        from . import gui
+        return gui.avvia(argv[1:])
     parser = build_parser()
     args = parser.parse_args([] if argv is None else list(argv))
 
@@ -210,13 +267,21 @@ def main(argv=None):
                                             os.path.basename(report_path)))
     html_path = args.html or (os.path.splitext(writer.path)[0] + ".html")
     try:
-        data = raccogli(env, client)
-        report.render(data, writer)
+        risultato = runner.esegui(env, client, path=html_path,
+                                  report_path=writer.path)
+        print(risultato.testo, end="")
+        writer.f.write(risultato.testo)
         if not args.no_html:
-            try:
-                report_html.render_html(data, html_path)
-            except Exception as exc:
-                print("AVVISO: report HTML non generato (%s): %s" % (type(exc).__name__, exc))
+            if risultato.html is None:
+                print("AVVISO: report HTML non generato (%s)"
+                      % (risultato.html_errore or "errore"))
+            else:
+                try:
+                    with open(html_path, "w", encoding="utf-8", errors="replace") as f:
+                        f.write(risultato.html)
+                except Exception as exc:
+                    print("AVVISO: report HTML non scritto (%s): %s"
+                          % (type(exc).__name__, exc))
     finally:
         writer.close()
     return 0

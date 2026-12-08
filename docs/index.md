@@ -15,8 +15,9 @@ It never modifies remote resources and never prints tokens.
 
 ## Status
 
-**0.1.0** — first public CLI release. The report is currently in Italian;
-English output and the local web GUI are planned for 0.2.0.
+**0.2.0** — English report by default (Italian selectable), local web GUI,
+multi-owner and multi-package configuration.
+**0.1.0** — first public CLI release.
 
 ## Quick start
 

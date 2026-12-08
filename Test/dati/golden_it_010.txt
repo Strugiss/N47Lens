@@ -1,0 +1,211 @@
+CHECK GITHUB — report di sola lettura (N47Lens)
+Data esecuzione: 2026-09-17 12:00 (locale)
+Client HTTP: requests | Pausa tra chiamate: 1.4s | Timeout: 20s | Retry: singolo su 429/5xx
+Token: GITHUB_TOKEN presente (40 caratteri), GH_NOTIF_TOKEN presente (15 caratteri). (valori mai stampati)
+==============================================================================
+A) TRAFFICO REPO (6 progetti)
+==============================================================================
+
+-- N47Lab --
+   Stelle: 7 | Fork: 2 | Watchers: 3
+   Ultimo push: 2026-09-16 08:00 UTC | Creato: 2026-01-15 | Visibilita: public | Archiviato: no
+   Issue aperte: 2 | PR aperte: 1
+   Release: 2
+      - tag v1.0.0 (2026-08-01): 2 asset, 8 download
+      - tag v0.9.0 (2026-07-01): 1 asset, 3 download
+   Download totali release: 11
+   Views 14gg: 120 totali / 45 unici
+   Clones 14gg: 10 totali / 5 unici
+   Ultimo commit: 2026-09-15 19:42 UTC | Fix definitivo del renderer
+
+-- TRILogos --
+   ERRORE: repo non leggibile (HTTP 500): boom
+
+-- research-timeline --
+   Stelle: 0 | Fork: 0 | Watchers: 0
+   Ultimo push: - | Creato: - | Visibilita: public | Archiviato: si
+   Issue aperte: 0 | PR aperte: 0 (parziale, oltre 100)
+   Release: nessuna
+   Views 14gg: 0 totali / 0 unici
+   Clones 14gg: 0 totali / 0 unici
+   Ultimo commit: non leggibile (HTTP 200)
+
+==============================================================================
+B) SOTTOMISSIONI (JOSS, pyOpenSci)
+==============================================================================
+
+-- JOSS: openjournals/joss-reviews#11102 (commenti nuovi dopo il 2026-08-07) --
+   Titolo: Submission JOSS
+   Stato: open | Label: 0/pre-review-checks, review
+   Creato: 2026-08-07 00:00 UTC | Aggiornato: 2026-09-16 00:00 UTC | Commenti totali: 4
+   Ultimi 3 commenti (dal piu recente, su 3 totali):
+      - 2026-09-16 10:00 UTC | referee | Fix the tests  [NUOVO]
+      - 2026-09-14 09:00 UTC | Strugiss | Grazie, fatto  [NUOVO]
+      - 2026-08-10 12:00 UTC | editor | Benvenuto
+   Commento piu recente: referee il 2026-09-16 10:00 UTC
+   Commenti con data dal 2026-08-08 in poi (cioe' dopo il 2026-08-07): 2
+
+-- pyOpenSci: pyOpenSci/software-submission#338 (commenti nuovi dopo il 2026-08-11) --
+   ERRORE: issue non leggibile (HTTP 404): Not Found
+
+==============================================================================
+C) MENZIONI (search API; esclusi i repo di Strugiss)
+==============================================================================
+
+-- Termine: Strugiss --
+   Risultati totali (issue+PR): 5 | esterni ai repo Strugiss: 2
+      - [esterno/repo] Issue #5: Segnalazione | stato=open | agg. 2026-09-01
+      ... e altri 1 risultati esterni
+
+-- Termine: N47Lab --
+   Risultati totali (issue+PR): 0 | esterni ai repo Strugiss: 0
+   Nessun risultato esterno.
+
+-- Termine: TRILogos --
+   Ricerca 'is:issue' non riuscita (HTTP 403): Forbidden
+
+==============================================================================
+D) CI / ACTIONS (ultimi 2 run per ogni workflow)
+==============================================================================
+
+-- N47Lab --
+   Workflow: CI (.github/workflows/ci.yml)
+      - run #10 | CI | branch main | success | 2026-09-10 10:00 UTC
+      - run #42 | CI | branch main | failure | 2026-09-16 10:00 UTC
+        job fallito: pytest | step: Run pytest
+        primo errore: test_x fallito
+        job fallito: docs | step: -
+        log non scaricato (limite 8 raggiunto)
+   Workflow: Docs (.github/workflows/docs.yml) [stato: disabled_manually]
+      Nessun run.
+
+-- TRILogos --
+   Nessuna Actions/workflow (HTTP 404 - forse repo senza Actions o senza accesso).
+
+-- research-timeline --
+   Nessun workflow.
+
+==============================================================================
+E) NOTIFICHE (token GH_NOTIF_TOKEN)
+==============================================================================
+   Accesso OK (HTTP 200). Notifiche restituite: 2
+   - [NUOVA] Issue | Titolo notifica | esterno/repo | 2026-09-14 00:00 UTC
+   - [LETTA] PullRequest | Altra notifica | esterno/repo | 2026-09-12 00:00 UTC
+   Non lette: 1 / 2
+
+==============================================================================
+F) SINTESI
+==============================================================================
+   Stelle totali (6 repo): 7
+   Fork totali: 2
+   Download totali release: 11
+   Issue aperte: 2 | PR aperte: 1
+   Notifiche: 2 totali, 1 non lette (accesso: OK)
+
+   RICHIEDE AZIONE?
+   - SI: JOSS #11102: 2 commenti nuovi dopo il 2026-08-07
+   - SI: Notifiche non lette: 1
+
+==============================================================================
+G) ZENODO (record pubblici, senza token)
+==============================================================================
+
+-- research-timeline v0.3.0 (zenodo.23247547) --
+   Titolo: Record 1
+   Pubblicato: 2026-08-11 | Versione: v1.1 | DOI: 10.5281/zenodo.23247547
+   Views: 10 (5 uniche) | Download: 3 (2 unici)
+
+-- PRL preprint (zenodo.21938548) --
+   Titolo: Record 2
+   Pubblicato: 2026-08-12 | Versione: v1.2 | DOI: 10.5281/zenodo.21938548
+   Views: 20 (10 uniche) | Download: 6 (4 unici)
+
+-- dossier pi-echo (zenodo.21893791) --
+   Titolo: Record 3
+   Pubblicato: 2026-08-13 | Versione: v1.3 | DOI: 10.5281/zenodo.21893791
+   Views: 30 (15 uniche) | Download: 9 (6 unici)
+
+-- duplicato timeline v0.2.0 (zenodo.21893741) --
+   Titolo: Record 4
+   Pubblicato: 2026-08-14 | Versione: v1.4 | DOI: 10.5281/zenodo.21893741
+   Views: 40 (20 uniche) | Download: 12 (8 unici)
+
+-- research-timeline v0.2.3 (zenodo.21862618) --
+   Titolo: Record 5
+   Pubblicato: 2026-08-15 | Versione: v1.5 | DOI: 10.5281/zenodo.21862618
+   Views: 50 (25 uniche) | Download: 15 (10 unici)
+
+-- N47Lab-QuantumResearch v1.0.5 (zenodo.21856082) --
+   Titolo: Record 6
+   Pubblicato: 2026-08-16 | Versione: v1.6 | DOI: 10.5281/zenodo.21856082
+   Views: 60 (30 uniche) | Download: 18 (12 unici)
+
+-- N47Lab v1.0.1 (zenodo.21830154) --
+   Titolo: Record 7
+   Pubblicato: 2026-08-17 | Versione: v1.7 | DOI: 10.5281/zenodo.21830154
+   Views: 70 (35 uniche) | Download: 21 (14 unici)
+
+-- pasm-experiments v1.0.1 (zenodo.21830151) --
+   ERRORE (HTTP 500): boom
+
+   TOTALE Zenodo (7 record): 84 download complessivi | 280 views (140 uniche)
+
+==============================================================================
+H) PYPI (pacchetto research-timeline)
+==============================================================================
+   Download recenti: ultimo giorno 2 | ultima settimana 14 | ultimo mese 60
+   Totale complessivo (senza mirror): 1234 download (dal 2026-08-01 al 2026-09-01)
+   Versione attuale: 0.2.3 | requires_python: >=3.11 | upload: 2026-08-10
+
+==============================================================================
+I) CITAZIONI (OpenAlex)
+==============================================================================
+   Autore (ORCID 0009-0008-9201-6080): Alessandro Tulli
+   Lavori: 5 | Citazioni totali: 9
+
+   DOI dei record Zenodo su OpenAlex (solo quelli trovati):
+      - 10.5281/zenodo.21938548 (PRL preprint): Observation of a Classical Prethermal Discrete Time Crystal | anno 2025 | citazioni 4
+      - 10.5281/zenodo.21893791 (dossier pi-echo): non ancora indicizzato
+      - 10.5281/zenodo.23247547 (research-timeline v0.3.0): errore (HTTP 500): boom
+   Record indicizzati: 1 su 8 | citazioni complessive: 4
+
+==============================================================================
+J) CHAOSS-LITE (bus factor, frequenza release, tempi issue)
+==============================================================================
+
+-- N47Lab --
+   Bus factor grezzo: 3 contributor | top: Strugiss (50 commit, 62.5% del totale)
+   Frequenza release: 3 release | intervallo medio 1.2 giorni (min 0.5, max 2.0)
+   Issue: 10 totali (5 chiuse, closure ratio 50%)
+   Tempo mediano prima risposta (campione 10 issue): 2.5 giorni
+   Issue senza risposta nel campione: 2 su 10
+   Prima issue (piu vecchia): #1 del 2026-08-01 'Prima issue' -> prima risposta in 2.0 giorni
+
+-- TRILogos --
+   Bus factor: non leggibile (HTTP 500): boom
+   Frequenza release: n/d (0 release)
+   Issue: non leggibili (HTTP 500): boom
+
+==============================================================================
+K) MENZIONI ESTERNE (Hacker News, Ecosyste.ms, Internet Archive)
+==============================================================================
+
+-- Hacker News (hn.algolia.com) --
+   Ricerche: 3 (2 termini + link ai repo) | hit rilevanti (dedup): 2
+   - "N47Lab": 2 hit | top: "N47Lab su HN" (2026-09-16, 5 punti, 2 commenti)
+      top: "Secondo post" (-, n/d punti, n/d commenti)
+   - "TRILogos": 0 hit
+   Link ai repo (github.com/Strugiss): 1 hit
+
+-- Ecosyste.ms (repos.ecosyste.ms, packages.ecosyste.ms) --
+   N47Lab: 7 stelle | 2 fork | 1 issue | licenza MIT | sinc. 2026-09-16
+   Pacchetto research-timeline (pypi.org): v0.2.3 del 2026-08-10 | 5 versioni | dipendenti: 2 pacchetti / 3 repo
+
+-- Internet Archive (archive.org) --
+   DOI PRL: 4 item | top: "Record PRL" (2026-01-02)
+      top: "Copia archivio" (2026-01-01)
+   Nota: i risultati Internet Archive sono match full-text (non esatto).
+
+Rate limit GitHub (ultima chiamata): 4321 residui su 5000
+Chiamate HTTP totali: 123 (incluse le ripetizioni da retry)
+Copia del report salvata in: Test/dati/golden_it_010.txt

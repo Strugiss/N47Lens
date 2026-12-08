@@ -8,11 +8,11 @@
 - 310 offline tests, CI on Python 3.11–3.14.
 - MIT license.
 
-## 0.2.0 — bilingual report and GUI
+## 0.2.0 — bilingual report and GUI — **released 2026-12-08**
 
-- English output for the report (the 0.1.0 report is Italian).
-- Local web GUI: configure targets, run the collection, preview the report,
-  export HTML.
+- English output by default; Italian selectable with `language = "it"`.
+- Local web GUI: token wizard, configuration, run progress, report preview and
+  export.
 - Multi-owner and multi-package configuration.
 
 ## 1.0.0 — stable API

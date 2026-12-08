@@ -5,9 +5,11 @@ Coprono: scrittura utf-8/LF e ritorno di `render_html`, bilanciamento dei tag co
 `html.parser.HTMLParser`, presenza e ordine delle sezioni A-K con indice, escape
 di `< > & " '` sui dati dinamici (titoli, commenti, login), badge semantici per
 403/429/404, viste None senza "None" visibile, `<details>` nella sezione A,
-palette/font del mockup, determinismo della resa, integrazione con `cli.main`
-(html accanto al .txt; errore HTML non fatale) e invarianza del report testuale.
-ZERO rete, mai token reali (solo segnaposto): dataclass in memoria e tmp_path.
+palette e font di sistema, catalogo IT/EN con `lang` coerente, zero risorse
+esterne (nessun `http://`/`https://` in link/script/img), determinismo della
+resa, integrazione con `cli.main` (html accanto al .txt; errore HTML non
+fatale) e invarianza del report testuale. ZERO rete, mai token reali (solo
+segnaposto): dataclass in memoria e tmp_path.
 Eseguibile con `python -m pytest Test\\test_report_html.py -q`.
 """
 
@@ -88,6 +90,23 @@ class ControlloTag(HTMLParser):
             self.errori.append("atteso </%s>, trovato </%s>" % (self.stack[-1], tag))
             return
         self.stack.pop()
+
+
+class RisorseEsterne(HTMLParser):
+    """Raccoglie href/src di <link>, <script> e <img> per il test «zero rete»."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.risorse = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in ("link", "script", "img"):
+            return
+        for nome, valore in attrs:
+            if nome in ("href", "src") and valore:
+                self.risorse.append(valore)
+
+    handle_startendtag = handle_starttag
 
 
 def _data_minima(**kw):
@@ -246,7 +265,7 @@ def _strip_tag(html):
 def test_render_html_scrive_e_ritorna(tmp_path):
     path = tmp_path / "report.html"
     data = _data_minima(avvio=datetime.datetime(2026, 9, 17, 12, 0, 0))
-    ritorno = report_html.render_html(data, str(path))
+    ritorno = report_html.render_html(data, str(path), lingua="it")
     assert path.exists()
     contenuto = path.read_text(encoding="utf-8")
     assert ritorno == contenuto
@@ -259,16 +278,17 @@ def test_render_html_scrive_e_ritorna(tmp_path):
 
 def test_tag_bilanciati(tmp_path):
     for data in (_data_minima(), _data_ricca()):
-        html = report_html.costruisci_html(data)
-        parser = ControlloTag()
-        parser.feed(html)
-        parser.close()
-        assert parser.errori == []
-        assert parser.stack == []
+        for lingua in ("it", "en"):
+            html = report_html.costruisci_html(data, lingua=lingua)
+            parser = ControlloTag()
+            parser.feed(html)
+            parser.close()
+            assert parser.errori == []
+            assert parser.stack == []
 
 
 def test_sezioni_a_k_e_indice(tmp_path):
-    html = report_html.costruisci_html(_data_minima())
+    html = report_html.costruisci_html(_data_minima(), lingua="it")
     posizioni = [html.index('id="%s"' % lettera) for lettera in LETTERE]
     assert posizioni == sorted(posizioni)
     for lettera in LETTERE:
@@ -306,7 +326,8 @@ def test_badge_errore_403(tmp_path):
                            esito_accesso="HTTP 403")
     azione = "Notifiche: GH_NOTIF_TOKEN non accessibile (HTTP 403)"
     html = report_html.costruisci_html(
-        _data_minima(notifiche=vista, esito_notifiche="HTTP 403", azioni=[azione]))
+        _data_minima(notifiche=vista, esito_notifiche="HTTP 403", azioni=[azione]),
+        lingua="it")
     assert 'class="badge b-err"' in html
     assert "rigenerare" in html
     assert "GH_NOTIF_TOKEN" in html
@@ -320,7 +341,7 @@ def test_badge_rate_limit_429(tmp_path):
                                      retry_avvenuto=True),
         pypi_complessivo=PypiOverallVista(core.Esito(429, {"message": "rate"}),
                                           retry_avvenuto=True))
-    html = report_html.costruisci_html(data)
+    html = report_html.costruisci_html(data, lingua="it")
     assert 'class="badge b-mid"' in html
     assert "riprovare più tardi" in html
     assert "429" in html
@@ -330,14 +351,14 @@ def test_badge_404_neutro(tmp_path):
     eco = EcosystemsReportVista(
         repos=[("N47Lab", EcoRepoVista(core.Esito(404, {"message": "Not Found"})))],
         pacchetto=None)
-    html = report_html.costruisci_html(_data_minima(ecosystems=eco))
+    html = report_html.costruisci_html(_data_minima(ecosystems=eco), lingua="it")
     assert 'class="badge b-neutro"' in html
     assert "non indicizzato" in html
     assert "404" in html
 
 
 def test_viste_none_nessuna_eccezione(tmp_path):
-    html = report_html.costruisci_html(_data_minima())
+    html = report_html.costruisci_html(_data_minima(), lingua="it")
     for lettera in LETTERE:
         assert 'id="%s"' % lettera in html
     visibile = _strip_tag(html)
@@ -354,17 +375,59 @@ def test_details_mockup(tmp_path):
     assert html.count("</details>") == 1
 
 
-def test_font_e_palette(tmp_path):
-    html = report_html.costruisci_html(_data_minima())
-    assert "fonts.googleapis.com" in html
-    assert "family=Orbitron:wght@700;900" in html
-    assert "family=Inter:wght@300;600;700" in html
-    assert "family=Share+Tech+Mono" in html
+def test_palette_e_font_di_sistema(tmp_path):
+    html = report_html.costruisci_html(_data_minima(), lingua="it")
+    assert "fonts.googleapis.com" not in html
+    assert "fonts.gstatic.com" not in html
+    assert "'Segoe UI'" in html
+    assert "Consolas" in html
+    assert "'Courier New'" in html
     assert "#f7f6f2" in html
     assert "#f0b429" in html
     assert "#b42342" not in html
     assert "#b42318" in html
     assert "@media print" in html
+
+
+def test_nessuna_risorsa_esterna(tmp_path):
+    for data in (_data_minima(), _data_ricca()):
+        for lingua in ("it", "en"):
+            html = report_html.costruisci_html(data, lingua=lingua)
+            parser = RisorseEsterne()
+            parser.feed(html)
+            parser.close()
+            for risorsa in parser.risorse:
+                assert not risorsa.lower().startswith(("http://", "https://", "//")), \
+                    (lingua, risorsa)
+            assert "http://" not in html.lower()
+            assert "https://" not in html.lower()
+
+
+def test_html_default_en(tmp_path):
+    html = report_html.costruisci_html(
+        _data_minima(avvio=datetime.datetime(2026, 9, 17, 12, 0, 0)))
+    assert '<html lang="en">' in html
+    assert "<title>N47Lens — Report for 2026-09-17 12:00</title>" in html
+    assert "Action required? No — no action required" in html
+    assert "Repo traffic — 0 projects" in html
+    assert "Richiede azione" not in html
+
+
+def test_html_italiano_con_lingua_esplicita(tmp_path):
+    html = report_html.costruisci_html(_data_minima(), lingua="it")
+    assert '<html lang="it">' in html
+    assert "Richiede azione? No — nessuna azione richiesta" in html
+    assert "Traffico repo — 0 progetti" in html
+
+
+def test_html_en_ricco_senza_marcatori_italiani(tmp_path):
+    html = report_html.costruisci_html(_data_ricca(), lingua="en")
+    assert '<html lang="en">' in html
+    for vietato in ("Richiede azione", "Nessun repo", "Raccolta non eseguita",
+                    "Dettaglio release", "Report generato", "Copia testuale",
+                    "non indicizzato", "riprovare più tardi"):
+        assert vietato not in html, vietato
+    assert "%(" not in html
 
 
 def test_determinismo():
@@ -384,6 +447,8 @@ def _prepara_main(tmp_path, monkeypatch, data):
     monkeypatch.setattr(cli.config, "ENV_PATH", str(env_path))
     monkeypatch.setattr(cli.config, "ENV_PATHS", [str(env_path)])
     monkeypatch.setattr(cli.config, "REPORT_PATH", str(report_path))
+    # F3: default `en`; questi test di integrazione verificano l'HTML italiano.
+    monkeypatch.setattr(cli.config, "REPORT_LANGUAGE", "it")
     return report_path
 
 
@@ -391,11 +456,11 @@ def test_cli_genera_html_accanto(tmp_path, monkeypatch, capsys):
     data = _data_minima(avvio=datetime.datetime(2026, 9, 17, 12, 0, 0))
     report_path = _prepara_main(tmp_path, monkeypatch, data)
 
-    def finto_render(dati, writer):
-        writer.p("RENDER-FINTO")
+    html = report_html.costruisci_html(
+        data, path=str(tmp_path / "report.html"), lingua="it")
 
-    with patch.object(cli, "raccogli", return_value=data), \
-            patch.object(cli.report, "render", side_effect=finto_render):
+    with patch.object(cli.runner, "esegui", return_value=cli.runner.RisultatoRun(
+            data=data, testo="RENDER-FINTO\n", html=html)):
         codice = cli.main()
 
     assert codice == 0
@@ -414,20 +479,16 @@ def test_cli_html_fallisce_non_rompe(tmp_path, monkeypatch, capsys):
     data = _data_minima(avvio=datetime.datetime(2026, 9, 17, 12, 0, 0))
     report_path = _prepara_main(tmp_path, monkeypatch, data)
 
-    def finto_render(dati, writer):
-        writer.p("TESTO-COMPLETO")
-
-    with patch.object(cli, "raccogli", return_value=data), \
-            patch.object(cli.report, "render", side_effect=finto_render), \
-            patch.object(cli.report_html, "render_html",
-                         side_effect=OSError("disco pieno")):
+    with patch.object(cli.runner, "esegui", return_value=cli.runner.RisultatoRun(
+            data=data, testo="TESTO-COMPLETO\n", html=None,
+            html_errore="OSError: disco pieno")):
         codice = cli.main()
 
     assert codice == 0
     assert report_path.read_text(encoding="utf-8") == "TESTO-COMPLETO\n"
     assert not (tmp_path / "report.html").exists()
     out = capsys.readouterr().out
-    assert "AVVISO: report HTML non generato (OSError): disco pieno" in out
+    assert "AVVISO: report HTML non generato (OSError: disco pieno)" in out
 
 
 # ---------------------------------------------------------------- invarianza testo
@@ -438,7 +499,7 @@ def test_testo_invariato(tmp_path):
     writer = report.Writer(str(path))
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            report.render(data, writer)
+            report.render(data, writer, lingua="it")
     finally:
         writer.close()
     prima_bytes = path.read_bytes()

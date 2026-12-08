@@ -18,6 +18,10 @@ dist/
 !.env.example
 
 # Generated reports and local backups
+n47lens.toml
+gui.out.log
+gui.err.log
+site/
 n47lens-report.txt
 n47lens-report.html
 Script/check_github_report.txt
