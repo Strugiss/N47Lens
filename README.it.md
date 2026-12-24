@@ -3,7 +3,7 @@
 [![CI](https://github.com/Strugiss/N47Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/Strugiss/N47Lens/actions/workflows/ci.yml)
 [![Docs](https://github.com/Strugiss/N47Lens/actions/workflows/docs.yml/badge.svg)](https://strugiss.github.io/N47Lens/)
 [![PyPI](https://img.shields.io/pypi/v/n47lens)](https://pypi.org/project/n47lens/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24845728.svg)](https://doi.org/10.5281/zenodo.24845728)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25613233.svg)](https://doi.org/10.5281/zenodo.25613233)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
@@ -152,7 +152,7 @@ MIT — vedi [LICENSE](LICENSE).
 
 Se usi N47Lens nella ricerca, cita l'archivio Zenodo:
 
-- DOI di versione: [10.5281/zenodo.24845728](https://doi.org/10.5281/zenodo.24845728)
+- DOI di versione: [10.5281/zenodo.25613233](https://doi.org/10.5281/zenodo.25613233)
 - Concept DOI (tutte le versioni): [10.5281/zenodo.24845727](https://doi.org/10.5281/zenodo.24845727)
 
 La citazione machine-readable è in [CITATION.cff](CITATION.cff).
