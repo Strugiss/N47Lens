@@ -232,6 +232,9 @@ def main(argv=None):
     if argv and argv[0] == "gui":
         from . import gui
         return gui.avvia(argv[1:])
+    if argv and argv[0] == "desktop":
+        from . import gui_desktop
+        return gui_desktop.avvia(argv[1:])
     parser = build_parser()
     args = parser.parse_args([] if argv is None else list(argv))
 

@@ -177,6 +177,7 @@ TESTI: dict[str, str] = {
     # ---------------------------------------------------------------- H
     "h.titolo": "H) PYPI (pacchetto %(pacchetto)s)",
     "h.titolo_multi": "H) PYPI (%(n)d pacchetti)",
+    "h.nessun_pacchetto": "   Nessun pacchetto PyPI configurato.",
     "h.recenti_non_raccolti": (
         "   Download recenti: non raccolti (raccolta non eseguita)."
     ),
@@ -317,6 +318,7 @@ TESTI: dict[str, str] = {
     "k.eco_pkg_errore": (
         "   Pacchetto %(nome)s (%(registro)s): errore HTTP %(status)s%(msg)s"
     ),
+    "k.eco_pkg_non_configurato": "   Pacchetto PyPI: non configurato.",
     "k.eco_pkg": (
         "   Pacchetto %(nome)s (%(registro)s): %(versione)s del %(data)s | "
         "%(versioni)s versioni | dipendenti: %(pacchetti)s pacchetti / %(repo)s repo"
@@ -584,6 +586,7 @@ HTML: dict[str, str] = {
     "html.h.intervallo_ignoto": "intervallo ignoto",
     "html.h.nome_complessivo": "Totale complessivo",
     "html.h.meta_non_raccolta": "Versione attuale: non raccolta.",
+    "html.h.non_configurato": "Nessun pacchetto PyPI configurato.",
     "html.h.meta_etichetta": "Versione attuale:",
     "html.h.meta_valore": (
         '<span class="mono">%(versione)s</span> · requires_python '

@@ -11,6 +11,7 @@ venv/
 build/
 dist/
 *.egg-info/
+Release/
 
 # Secrets and local config
 .env
@@ -32,3 +33,4 @@ Archivio/
 Documenti/
 AGENTS.md
 Script/PublishMonitor.py
+Test/collaudi/

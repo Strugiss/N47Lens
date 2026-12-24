@@ -317,3 +317,11 @@ def test_render_default_config_en_senza_lingua():
     assert testo.endswith("Report copy saved to: default_en.txt\n")
     assert "CHECK GITHUB" not in testo
     assert "Copia del report salvata" not in testo
+
+
+def test_chiavi_fonti_facoltative_presenti():
+    testo = {"h.nessun_pacchetto", "k.eco_pkg_non_configurato"}
+    assert testo <= set(it.TESTI)
+    assert testo <= set(en.TESTI)
+    assert "html.h.non_configurato" in it.HTML
+    assert "html.h.non_configurato" in en.HTML

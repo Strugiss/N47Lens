@@ -514,3 +514,22 @@ def test_testo_invariato(tmp_path):
 
     report_html.render_html(data, str(tmp_path / "report.html"))
     assert path.read_bytes() == prima_bytes
+
+
+# ---------------------------------------------------------------- fonti facoltative
+
+def test_sez_h_senza_pacchetti(monkeypatch):
+    monkeypatch.setattr(config, "PYPI_PACKAGE", "")
+    stato, corpo = report_html._sez_h(_data_minima(pypi=[]), "it")
+    assert stato == ("neutro", "Nessun pacchetto PyPI configurato.")
+    assert "Nessun pacchetto PyPI configurato." in corpo
+    assert "non raccolta" not in corpo
+    assert "Raccolta non eseguita." not in corpo
+    assert "PyPI - pacchetto" in corpo or "PyPI — pacchetto" in corpo
+
+
+def test_sez_h_senza_pacchetti_en(monkeypatch):
+    monkeypatch.setattr(config, "PYPI_PACKAGE", "")
+    stato, corpo = report_html._sez_h(_data_minima(pypi=[]), "en")
+    assert stato == ("neutro", "No PyPI package configured.")
+    assert "No PyPI package configured." in corpo

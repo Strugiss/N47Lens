@@ -526,6 +526,11 @@ def sezione_h(w, d, lingua=None):
     if blocchi is None:
         blocchi = [PypiBlocco(config.PYPI_PACKAGE, d.pypi_recenti,
                               d.pypi_complessivo, d.pypi_meta)]
+    if not blocchi:
+        w.p(t(lingua, "h.titolo", pacchetto=t(lingua, "comune.nd")))
+        w.p("=" * 78)
+        w.p(t(lingua, "h.nessun_pacchetto"))
+        return
     multi = len(blocchi) > 1
     if multi:
         w.p(t(lingua, "h.titolo_multi", n=len(blocchi)))
@@ -779,7 +784,9 @@ def sezione_k(w, d, lingua=None):
                   licenza=vista.licenza or nd,
                   data=data_solo(vista.sincronizzato)))
         p = eco.pacchetto
-        if p is None or not p.esito.ok:
+        if p is None and config.PYPI_PACKAGE == "":
+            w.p(t(lingua, "k.eco_pkg_non_configurato"))
+        elif p is None or not p.esito.ok:
             stato = -1 if p is None else p.esito.status
             nome_p = p.nome if p is not None and p.nome else config.PYPI_PACKAGE
             if stato == 404:

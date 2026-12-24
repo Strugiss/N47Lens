@@ -814,6 +814,12 @@ def _riga_pypi(nome, vista, lingua):
 
 def _sez_h(data, lingua):
     """H) PyPI: card recenti/complessivo/versione; 429 -> badge ambra con retry."""
+    if data.pypi == []:
+        nota = t_html(lingua, "html.h.non_configurato")
+        return (("neutro", nota),
+                _card(t_html(lingua, "html.h.titolo_card",
+                             pacchetto=config.PYPI_PACKAGE or "—"),
+                      '<p class="nota">%s</p>' % nota, None))
     rec, compl, meta = data.pypi_recenti, data.pypi_complessivo, data.pypi_meta
     if rec is None and compl is None and meta is None:
         return (("neutro", t_html(lingua, "html.stato.non_raccolta")),

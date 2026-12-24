@@ -103,6 +103,23 @@ def test_gruppo_con_repos_vuota_ammesso():
     assert normale.repos == []
 
 
+def test_packages_vuota_ammessa():
+    diagnostica = _senza_errori({"pypi": {"packages": []}})
+    assert diagnostica.avvisi == []
+    normale = config.normalizza({"pypi": {"packages": []}})
+    assert normale.packages == []
+    assert normale.repos  # default github invariato
+
+
+def test_apply_config_packages_vuota(tmp_path, monkeypatch):
+    _isola(monkeypatch)
+    path = tmp_path / "cfg.toml"
+    path.write_text('[pypi]\npackages = []\n', encoding="utf-8")
+    config.apply_config(config.load_config(str(path)))
+    assert config.PYPI_PACKAGES == []
+    assert config.PYPI_PACKAGE == ""
+
+
 # ---------------------------------------------------------------- alternative
 
 def test_entrambe_le_forme_github_rifiutate():
@@ -139,7 +156,6 @@ CASI_ERRORE = [
     ({"github": {"owner": "a", "repos": ["Alpha", "alpha"]}}, "duplicato"),
     ({"pypi": {"package": "  "}}, "non vuota"),
     ({"pypi": {"packages": "abc"}}, "non una stringa"),
-    ({"pypi": {"packages": []}}, "vuota"),
     ({"pypi": {"packages": ["my-pkg", "My.Pkg"]}}, "PEP 503"),
     ({"zenodo": {"records": "abc"}}, "lista di tabelle"),
     ({"zenodo": {"records": ["abc"]}}, "tabella"),

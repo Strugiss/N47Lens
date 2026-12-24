@@ -119,5 +119,6 @@ def raccogli(client, repos, registry, nome):
     report = EcosystemsReportVista()
     for r in repos:
         report.repos.append((r, repo(client, r)))
-    report.pacchetto = pacchetto(client, registry, nome)
+    if nome:
+        report.pacchetto = pacchetto(client, registry, nome)
     return report

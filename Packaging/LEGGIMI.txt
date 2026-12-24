@@ -1,0 +1,46 @@
+N47Lens 0.3.0 — monitor online dei tuoi progetti
+================================================
+
+N47Lens legge in sola lettura GitHub (repository, release, issue, CI,
+traffico, notifiche), Zenodo, PyPI, OpenAlex e, se configurate, menzioni su
+Hacker News, Ecosyste.ms e Internet Archive. Produce un report testuale e un
+report HTML. Non modifica nulla sui servizi remoti e non stampa mai i token.
+
+Avvio (portable, nessun Python richiesto)
+------------------------------------------
+Windows: doppio click su N47Lens.exe
+Linux:   ./n47lens.sh   (oppure ./N47Lens)
+
+Primo utilizzo
+--------------
+1. Proprietario GitHub e repository (uno per riga). Facoltativi: record
+   Zenodo (uno per riga, "id | etichetta") e pacchetto PyPI.
+2. Token GitHub di sola lettura: clicca "Come creare il token?" per aprire
+   nel browser la pagina GitHub dei fine-grained token; serve l'accesso in
+   lettura ai repository che vuoi monitorare.
+3. "Ricorda sul computer" e' NON spuntato di default: il token resta solo in
+   memoria. Se lo spunti, viene scritto in chiaro in
+   ~/.config/n47lens/.env (solo per l'utente del computer).
+4. Clicca "Analizza": l'analisi puo' richiedere alcuni minuti (una chiamata
+   HTTP alla volta con pausa). A fine analisi puoi salvare il report
+   (.txt + .html) e aprire il report HTML nel browser.
+
+Configurazione
+--------------
+- La configurazione dell'analisi e' salvata in
+  ~/.config/n47lens/n47lens.toml (senza token) e ricaricata all'avvio.
+- "Apri configurazione…" e "Salva configurazione…" leggono e scrivono file
+  TOML conservando le sezioni avanzate (openalex, submissions, mentions,
+  archive, report.output).
+- Le configurazioni multi-proprietario o multi-pacchetto restano alla CLI
+  (n47lens --config) e alla GUI web (n47lens gui).
+
+Privacy
+-------
+- Applicazione locale e in sola lettura sul remoto (solo richieste GET).
+- Il token non entra mai in configurazione, report, log o titolo finestra;
+  il campo e' mascherato.
+- Il report contiene dati pubblici: rileggilo prima di condividerlo.
+
+Progetto: https://github.com/Strugiss/N47Lens
+Licenza MIT — vedi LICENSE.

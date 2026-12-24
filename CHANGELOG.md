@@ -3,6 +3,64 @@
 All notable changes to N47Lens are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-20
+
+### Added
+
+- **Desktop GUI** (`n47lens desktop`, console script `n47lens-desktop`): one
+  tkinter/ttk window in Italian for non-technical users. Guided configuration
+  (GitHub owner and repos, optional Zenodo records and PyPI package, masked
+  GitHub token with the "Come creare il token?" link, report language
+  preselecting Italiano / English), **Analizza** button, 11-phase progress
+  bar with timer, read-only text report, Save report (`.txt` + `.html`),
+  Open HTML report, Open/Save configuration (conservative TOML round-trip).
+- **Portable builds without Python**: PyInstaller onedir Windows zip
+  (`N47Lens-0.3.0-Windows-x86_64.zip`, double-click `N47Lens.exe`) and Linux
+  tar.gz (`N47Lens-0.3.0-Linux-x86_64.tar.gz`, `./n47lens.sh`), with
+  `LEGGIMI.txt`, `LICENSE`, `n47lens.example.toml`. Build sources in
+  `Packaging/` (spec, entry point, `build_windows.ps1`, `build_linux.sh`);
+  artifacts and `.sha256` in `Release/`.
+- `n47lens.gui_desktop` package in three layers: `modello` (form <-> TOML
+  dict, zero Tk), `motore` (worker thread + event queue, one run at a time),
+  `finestra` (Tk/ttk window). Reuses `runner.esegui`.
+- `n47lens.credenziali`: shared `.env` path and token helpers for the web
+  and desktop GUIs (`~/.config/n47lens/.env`, atomic write, `0600` on POSIX,
+  environment before file, in-memory token wins).
+- `n47lens.toml_out`: minimal stdlib TOML serializer (round-trip verified
+  with `tomllib`; dates emitted as ISO strings; unsupported types rejected).
+- Desktop configuration is saved to `~/.config/n47lens/n47lens.toml` (no
+  token) and loaded at startup; `--config PATH` forces a file.
+- **Optional sources**: `[pypi] packages = []` is valid and disables PyPI;
+  an empty `openalex.orcid` skips the author profile; an empty package skips
+  the Ecosyste.ms package card. Report sections H and K say "not configured"
+  instead of showing false errors.
+- New tests: TOML serializer, credentials, desktop model, engine and Tk
+  window (real window in-process, skipped without display), optional sources
+  extensions, and the GUI acceptance harness (`Test/collaudi/`); 518 tests.
+
+### Changed
+
+- The web GUI reads credentials through `n47lens.credenziali` (same `.env`;
+  process environment variables now apply there too).
+- `pyproject.toml`: version `0.3.0`, `n47lens-desktop` script, `build` extra
+  (`pyinstaller>=6.19`), pytest runs with `--capture=sys` (on Windows the fd
+  capture intermittently broke Tcl/Tk startup in the desktop GUI tests).
+
+### Known limitations
+
+- No GitHub Device Flow OAuth in 0.3.0 (deferred to 0.4.0): the desktop GUI
+  uses a read-only token field with a link to the GitHub token page.
+- The desktop form cannot represent multi-owner (`[[github.owners]]`) or
+  multi-package configurations: opening them is refused with a message; use
+  the CLI or the web GUI.
+- One run at a time, no cooperative cancel (long runs may take minutes).
+- "Ricorda sul computer" writes the token in clear text to
+  `~/.config/n47lens/.env` (the masked entry protects only the view).
+- Portable builds are not code-signed (possible antivirus heuristics) and the
+  Linux build is tied to the glibc of the build machine.
+- The desktop window needs a graphical session; without display `n47lens
+  desktop` exits with code 2 and a clear message.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

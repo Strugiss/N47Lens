@@ -342,9 +342,6 @@ def _valida_pypi(pypi: dict, diagnostica: Diagnostica) -> None:
     if not isinstance(packages, list):
         diagnostica.errori.append("pypi.packages deve essere una lista di stringhe")
         return
-    if not packages:
-        diagnostica.errori.append("pypi.packages non puo' essere vuota")
-        return
     visti: dict[str, str] = {}
     for indice, nome in enumerate(packages):
         if not _stringa_non_vuota(nome):
@@ -591,7 +588,7 @@ def apply_config(data: dict) -> None:
         {"owner": gruppo.owner, "repos": list(gruppo.repos)}
         for gruppo in normale.owners
     ]
-    PYPI_PACKAGE = normale.packages[0]
+    PYPI_PACKAGE = normale.packages[0] if normale.packages else ""
     PYPI_PACKAGES = list(normale.packages)
 
     zenodo = data.get("zenodo", {})

@@ -85,7 +85,8 @@ def raccogli(client):
     None = DOI non ancora indicizzato.
     """
     vista = OpenAlexVista()
-    vista.autore = autore(client, config.ORCID)
+    if config.ORCID:
+        vista.autore = autore(client, config.ORCID)
     for rid, nome in config.ZENODO_RECORDS:
         doi = "10.5281/zenodo." + rid
         lav = lavoro_per_doi(client, doi)

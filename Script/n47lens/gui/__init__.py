@@ -21,7 +21,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .. import __version__, config, core, runner
+from .. import __version__, config, core, credenziali, runner
 
 LIMITE_BODY = 256 * 1024
 
@@ -97,37 +97,6 @@ class RunStore:
             with self._lock:
                 self._errore = "%s: %s" % (type(exc).__name__, exc)
                 self._stato = "error"
-
-
-def _env_locale(store):
-    env, _path, _errore = core.parse_env_any(config.ENV_PATHS)
-    token = store.token()
-    if token:
-        env["GITHUB_TOKEN"] = token
-    return env
-
-
-def _env_file():
-    return Path.home() / ".config" / "n47lens" / ".env"
-
-
-def _scrivi_token(token):
-    path = _env_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    righe = []
-    if path.exists():
-        righe = path.read_text(encoding="utf-8").splitlines()
-    trovate = False
-    for i, riga in enumerate(righe):
-        if riga.strip().startswith("GITHUB_TOKEN="):
-            righe[i] = "GITHUB_TOKEN=" + token
-            trovate = True
-    if not trovate:
-        righe.append("GITHUB_TOKEN=" + token)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text("\n".join(righe) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-    return str(path)
 
 
 PAGINA = """<!doctype html>
@@ -323,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
             self._testo(200, pagina, "text/html; charset=utf-8")
             return
         if percorso == "/api/state":
-            env = _env_locale(self.store)
+            env = credenziali.leggi_env(self.store.token())
             self._json(200, {
                 "versione": __version__,
                 "config_path": self.config_path,
@@ -380,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
             self.store.imposta_token(token)
             if dati.get("salva"):
                 try:
-                    percorso_env = _scrivi_token(token)
+                    percorso_env = credenziali.scrivi_token(token)
                 except OSError as exc:
                     self._json(500, {"errore": "salvataggio fallito: %s" % exc})
                     return
@@ -392,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             if not Path(self.config_path).exists():
                 self._json(400, {"errore": "configurazione assente"})
                 return
-            env = _env_locale(self.store)
+            env = credenziali.leggi_env(self.store.token())
             if not env.get("GITHUB_TOKEN"):
                 self._json(400, {"errore": "GITHUB_TOKEN assente: imposta il token"})
                 return

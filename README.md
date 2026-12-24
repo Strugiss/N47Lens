@@ -51,13 +51,17 @@ The TOML file has these sections:
 | Section | Keys |
 |---|---|
 | `[report]` | `title`, `language` (`en`/`it`), `output` |
-| `[github]` | `owner`, `repos` |
-| `[zenodo]` | `records` (`id`, `label`) |
-| `[pypi]` | `package` |
-| `[openalex]` | `mailto`, `orcid` |
+| `[github]` | `owner`, `repos` (or `[[github.owners]]`) |
+| `[zenodo]` | `records` (`id`, `label`); `[]` = none |
+| `[pypi]` | `package` or `packages`; `packages = []` = no PyPI |
+| `[openalex]` | `mailto`, `orcid`; empty `orcid` skips the author |
 | `[submissions]` | `cases` (`name`, `org`, `repo`, `number`, `since`) |
 | `[mentions]` | `terms` |
 | `[archive]` | `queries` (`label`, `query`) |
+
+All the optional sections can be empty: a minimal configuration with only
+GitHub (`owner`, `repos`, `[pypi] packages = []`, empty records/terms/queries)
+is valid.
 
 See [`n47lens.example.toml`](n47lens.example.toml) for a complete example.
 
@@ -83,6 +87,38 @@ n47lens gui --config n47lens.toml
 Opens `http://127.0.0.1:8765/` (loopback only): token wizard, TOML editor,
 run progress, report preview and download. The token stays in the process or
 in `~/.config/n47lens/.env`; it is never returned to the browser.
+
+## Desktop GUI and portable builds (0.3.0)
+
+```bash
+n47lens desktop          # or, after pip install: n47lens-desktop
+```
+
+Opens a single **tkinter/ttk** window in Italian for non-technical users:
+
+- guided configuration: GitHub owner and repositories, optional Zenodo
+  records (`id | label` per line) and PyPI package, masked GitHub token with
+  the link "Come creare il token?", report language preselecting **Italiano**
+  (`English` selectable; the global default stays `en` for CLI and web GUI);
+- **Analizza** button: progress bar with the 11 phases, timer and read-only
+  text report; **Salva report…** writes `.txt` and `.html`; **Apri report
+  HTML** opens the saved HTML or a temporary copy in the system browser;
+- **Apri/Salva configurazione…**: conservative TOML round-trip (advanced
+  sections are preserved; multi-owner/multi-package files are refused with a
+  message — use the CLI or the web GUI for those).
+
+The configuration is saved to `~/.config/n47lens/n47lens.toml` (never the
+token) and loaded at startup; `--config PATH` forces a file. The token is
+kept in memory unless "Ricorda sul computer" is checked: then it is written
+in clear text to `~/.config/n47lens/.env` (0600 on POSIX). No GitHub Device
+Flow OAuth in 0.3.0 (planned for 0.4.0).
+
+The desktop window uses Python's stdlib tkinter (on Linux install
+`python3-tk` if missing). **Portable builds without Python**: extract
+`N47Lens-0.3.0-Windows-x86_64.zip` and double-click `N47Lens.exe`, or extract
+`N47Lens-0.3.0-Linux-x86_64.tar.gz` and run `./n47lens.sh`. Build sources
+(spec PyInstaller onedir, entry point, scripts, `LEGGIMI.txt`) live in
+`Packaging/`; artifacts and `.sha256` in `Release/`.
 
 ## Output
 

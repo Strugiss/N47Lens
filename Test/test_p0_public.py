@@ -83,7 +83,7 @@ def test_cli_version(capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert "n47lens 0.2.0" in capsys.readouterr().out
+    assert "n47lens 0.3.0" in capsys.readouterr().out
 
 
 def test_cli_invalid_config_returns_2(tmp_path, capsys):

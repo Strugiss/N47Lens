@@ -579,6 +579,15 @@ def test_render_sezione_h_retry_e_none(tmp_path):
     assert "   Totale complessivo: non raccolto (raccolta non eseguita)." in testo2
 
 
+def test_render_sezione_h_senza_pacchetti(tmp_path):
+    data = _data_minima(pypi=[])
+    testo = _render_testo(data, tmp_path)
+    assert "H) PYPI (pacchetto n/d)" in testo
+    assert "   Nessun pacchetto PyPI configurato." in testo
+    assert "Download recenti" not in testo
+    assert "Totale complessivo" not in testo
+
+
 # ---------------------------------------------------------------- render: I
 
 def test_render_sezione_i_ok(tmp_path):
@@ -790,6 +799,14 @@ def test_render_sezione_k_errori(tmp_path):
     testo2 = _render_testo(_data_minima(ecosystems=eco_senza), tmp_path)
     assert ("   Pacchetto %s (%s): errore HTTP -1"
             % (config.PYPI_PACKAGE, config.ECOSYSTEMS_REGISTRY)) in testo2
+
+
+def test_render_sezione_k_pacchetto_non_configurato(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PYPI_PACKAGE", "")
+    eco = EcosystemsReportVista(repos=[], pacchetto=None)
+    testo = _render_testo(_data_minima(ecosystems=eco), tmp_path)
+    assert "   Pacchetto PyPI: non configurato." in testo
+    assert "errore HTTP -1" not in testo
 
 
 def test_render_sezione_k_archive_risposta_inattesa_e_coda_fulltext(tmp_path):

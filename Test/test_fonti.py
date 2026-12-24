@@ -18,7 +18,7 @@ SCRIPT = os.path.join(os.path.dirname(QUI), "Script")
 if SCRIPT not in sys.path:
     sys.path.insert(0, SCRIPT)
 
-from n47lens import config, core, openalex_api, pypi_api, zenodo_api
+from n47lens import config, core, ecosystems_api, openalex_api, pypi_api, zenodo_api
 
 TOKEN_FINTO = "T" * 20
 
@@ -402,3 +402,25 @@ def test_raccogli_nessun_trovato():
     assert vista.trovati == 0
     assert vista.citazioni_totali == 0
     assert all(v[2] is None for v in vista.voci)
+
+
+# ---------------------------------------------------------------- fonti facoltative
+
+def test_openalex_raccogli_orcid_vuoto_salta_autore(monkeypatch):
+    monkeypatch.setattr(config, "ORCID", "")
+    fake = FakeClient(rispondi=lambda url, token, params:
+                      core.Esito(404, {"message": "Not Found"}))
+    vista = openalex_api.raccogli(fake)
+    assert vista.autore is None
+    assert all("/authors" not in c["url"] for c in fake.chiamate)
+    assert len(fake.chiamate) == len(config.ZENODO_RECORDS)
+    assert vista.trovati == 0
+
+
+def test_ecosystems_raccogli_senza_pacchetto():
+    fake = FakeClient({"/repositories/": core.Esito(404, {"message": "Not Found"})})
+    report = ecosystems_api.raccogli(fake, ["Acme/alpha"], "pypi.org", "")
+    assert report.pacchetto is None
+    assert len(report.repos) == 1
+    assert all("/packages/" not in c["url"] for c in fake.chiamate)
+    assert len(fake.chiamate) == 1
